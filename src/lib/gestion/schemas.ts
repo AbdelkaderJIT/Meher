@@ -116,3 +116,33 @@ export const Changement = z.discriminatedUnion("type", [
   z.object({ type: z.literal("priorite"), priorite: Priorite }),
   z.object({ type: z.literal("pause"), pause: z.boolean() }),
 ]);
+
+export const Jour = jour("Date non valide.");
+
+/** Empty = 0, so that a field can be cleared. */
+const heuresDuJour = (nom: string) => z.preprocess((v) => (v === "" ? "0" : v), nombre(nom, 0, 24, `${nom} doivent être comprises entre 0 et 24.`));
+const facultatif = <T extends z.ZodType>(schema: T) => z.union([z.literal("").transform(() => null), schema]);
+
+export const Journee = z.object({
+  lignes: z
+    .array(
+      z.object({
+        operationId: identifiant("Opération non valide."),
+        ouvrierId: facultatif(identifiant("Ouvrier non valide.")),
+        heuresTravaillees: heuresDuJour("Les heures travaillées"),
+        heuresPerdues: heuresDuJour("Les heures perdues"),
+        causeId: facultatif(identifiant("Cause non valide.")),
+        remarque: texte(500),
+      }),
+    )
+    .max(500),
+  operations: z
+    .array(
+      z.object({
+        operationId: identifiant("Opération non valide."),
+        terminee: z.boolean(),
+        heuresRestantes: facultatif(nombre("Les heures restantes", 0, 100_000, "Les heures restantes doivent être comprises entre 0 et 100000.")),
+      }),
+    )
+    .max(500),
+});

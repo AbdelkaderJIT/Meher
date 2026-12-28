@@ -51,3 +51,18 @@ describe("model operations", () => {
     expect(erreur(S.Operation.safeParse({ ...operation, ...champ }))).toBe(message);
   });
 });
+
+describe("a day of tracking", () => {
+  const ligne = { operationId: "4", ouvrierId: "", heuresTravaillees: "7,5", heuresPerdues: "", causeId: "", remarque: " ok " };
+  it("reads hours with a comma, empty as zero, and no worker or cause as none", () => {
+    const j = S.Journee.parse({ lignes: [ligne], operations: [{ operationId: "4", terminee: true, heuresRestantes: "" }] });
+    expect(j.lignes[0]).toEqual({ operationId: 4, ouvrierId: null, heuresTravaillees: 7.5, heuresPerdues: 0, causeId: null, remarque: "ok" });
+    expect(j.operations[0]).toEqual({ operationId: 4, terminee: true, heuresRestantes: null });
+  });
+  it.each([
+    [{ heuresTravaillees: "-1" }, "Les heures travaillées doivent être comprises entre 0 et 24."],
+    [{ heuresPerdues: "25" }, "Les heures perdues doivent être comprises entre 0 et 24."],
+  ])("refuses %o", (champ, message) => {
+    expect(erreur(S.Journee.safeParse({ lignes: [{ ...ligne, ...champ }], operations: [] }))).toBe(message);
+  });
+});

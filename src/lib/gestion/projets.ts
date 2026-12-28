@@ -286,7 +286,8 @@ export async function supprimerOperation(base: Base, id: number) {
 
 export async function bloquer(base: Base, id: number, bloquee: boolean) {
   await base.$transaction(async (tx) => {
-    const o = await tx.operation.findUniqueOrThrow({ where: { id }, include: { _count: { select: { saisies: true } } } });
+    // Lost hours alone do not start an operation.
+    const o = await tx.operation.findUniqueOrThrow({ where: { id }, include: { _count: { select: { saisies: { where: { heuresTravaillees: { gt: 0 } } } } } } });
     if (o.statut === "TERMINEE") throw new ErreurMetier("Cette opération est terminée.");
     const commencee = o.debutReel !== null || o._count.saisies > 0;
     if (bloquee) await tx.operation.update({ where: { id }, data: { statut: "BLOQUEE" } });

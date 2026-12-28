@@ -10,9 +10,15 @@ const FORMAT_TUNIS = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-/** The current calendar day in Tunis. */
-export function aujourdhui(maintenant: Date = new Date()): Jour {
-  return FORMAT_TUNIS.format(maintenant);
+/** DATE_SIMULEE replaces today, to try the example (dated 2027) or to test. Null when not set. */
+export function dateSimulee(): Jour | null {
+  const simulee = process.env.DATE_SIMULEE;
+  return simulee && estJour(simulee) ? simulee : null;
+}
+
+/** The current calendar day in Tunis, or the day of a given moment. */
+export function aujourdhui(maintenant?: Date): Jour {
+  return (maintenant ? null : dateSimulee()) ?? FORMAT_TUNIS.format(maintenant ?? new Date());
 }
 
 export function estJour(texte: string): boolean {
