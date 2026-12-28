@@ -51,6 +51,13 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - A day validated while only the example project is launched is marked `exemple`.
 - `DATE_SIMULEE` in `.env` (YYYY-MM-DD) replaces today, **only** to try the example or in tests; a banner shows it. Browser tests use 2027-01-13.
 
+## Charge, dashboard and alerts (phase 6)
+- `src/lib/charge.ts` (pure): `tableauCharge` and `quiFaitQuoi`; recorded hours (lost included) on validated days, planned after. `gestion/charge.ts` (`lireAtelier`) reads it all with one planning calculation. **The Excel export (phase 7) must use these**, so the numbers match the screens.
+- Weeks are keyed by their Monday. Available hours = working days minus closed days and leave; the absence rate is already in the planned hours.
+- A team keeps each worker busy for the whole duration; a machine is counted once. Métier totals use the main métier; work nobody is assigned to is shown apart.
+- "All projects" leaves out estimations of Planifié projects; a selected project shows them, labelled. Archived projects keep their past hours.
+- `src/lib/alertes.ts` (pure): launched projects only, never blocking. "Surcharge" compares each worker's remaining work for projects due by a date with the hours from the start of the planning to that date. "Équipe" uses `pretDepuis` from the engine (ready day, not moved by validated days).
+
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.
 - Real hours and temps perdu are always sums of `Saisie` lines, never typed twice. `ouvrierId` is empty for operations without a worker.

@@ -42,6 +42,7 @@ interface Tache {
   gardeDepuis: Map<Moyen, number>;
   duree: number;
   plancher: number; // never planned before
+  jourPlancher: Jour; // the same, not moved to the start of the planning
   raisonPlancher: Raison;
   blocages: Raison[]; // what prevented the start the last time it was tried
   debut: number | null;
@@ -59,6 +60,8 @@ interface Contexte {
   machines: Map<number, Moyen>;
   /** First day on which work can follow something finished on `jour`. */
   indexApres(jour: Jour): number;
+  premierOuvre(jour: Jour): Jour;
+  suivant(jour: Jour): Jour;
 }
 
 const estActif = (p: ProjetAPlanifier) => p.statut === "EN_COURS" || p.statut === "EN_PAUSE";
@@ -100,6 +103,8 @@ export function planifier(entree: DonneesPlanning): Planning {
     ouvriers: moyens("OUVRIER", donnees.ouvriers),
     machines: moyens("MACHINE", donnees.machines),
     indexApres,
+    premierOuvre: calendrier.premierOuvre,
+    suivant: calendrier.suivant,
   };
 
   const tachesActives = simuler(actifs, contexte);
@@ -186,6 +191,7 @@ function creerTache(projet: ProjetAPlanifier, op: OperationAPlanifier, contexte:
     gardeDepuis: new Map(affectations.map((a) => [a.moyen, debutDe(a)])),
     duree: Math.max(0, Math.round(heures * UNITES_PAR_HEURE)),
     plancher: Math.max(contexte.debut, debutDe(plusTard)),
+    jourPlancher: contexte.premierOuvre(plusTard.jour),
     raisonPlancher,
     blocages: [],
     debut: null,
@@ -387,6 +393,17 @@ function assembler(projet: ProjetAPlanifier, taches: Tache[], contexte: Contexte
       .map((o) => ({ type: "ATTEND_OPERATION", operationId: o.id, numero: o.numero }));
   };
 
+  const jourPret = (t: Tache) =>
+    max([
+      t.jourPlancher,
+      ...t.op.dependances.map((id) => {
+        const avant = parOperation.get(id);
+        // Work that ends in the evening frees the next one the following morning.
+        if (avant) return axe.jour(Math.floor(avant.fin! / parJour));
+        return contexte.suivant(projet.operations.find((o) => o.id === id)!.finReelle!);
+      }),
+    ]);
+
   const operations = projet.operations.map((op): OperationPlanifiee => {
     const t = parOperation.get(op.id);
     const commun = {
@@ -395,7 +412,7 @@ function assembler(projet: ProjetAPlanifier, taches: Tache[], contexte: Contexte
       nonAffectee: op.statut !== "TERMINEE" && op.necessiteOuvrier && op.ouvriers.length === 0,
     };
     if (!t || t.debut === null) {
-      return { ...commun, debut: op.debutReel, fin: op.finReelle, heureDebut: null, heureFin: null, marge: null, troncons: [], aValider: false, raisons: sansDate(op) };
+      return { ...commun, debut: op.debutReel, fin: op.finReelle, heureDebut: null, heureFin: null, marge: null, troncons: [], pretDepuis: null, aValider: false, raisons: sansDate(op) };
     }
     return {
       ...commun,
@@ -405,6 +422,7 @@ function assembler(projet: ProjetAPlanifier, taches: Tache[], contexte: Contexte
       heureFin: enHeures(t.fin!),
       marge: t.marge === null ? null : enHeures(t.marge),
       troncons: t.troncons.map(({ index, debut, fin }) => ({ jour: axe.jour(index), debut: enHeures(debut - index * parJour), fin: enHeures(fin - index * parJour) })),
+      pretDepuis: op.statut === "A_FAIRE" ? jourPret(t) : null,
       aValider: jourDebut(t, contexte) < donnees.aujourdhui,
       raisons: t.blocages,
     };

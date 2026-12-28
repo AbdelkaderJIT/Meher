@@ -94,6 +94,11 @@ export interface OperationPlanifiee {
   troncons: Troncon[];
   /** Its métier needs a worker and none is assigned. */
   nonAffectee: boolean;
+  /**
+   * Not started yet: the day from which it could have started if its workers and
+   * machine had been free. It is not moved forward by validated days.
+   */
+  pretDepuis: Jour | null;
   /** Some of this planned work is on a past day that is not validated yet. */
   aValider: boolean;
   raisons: Raison[];
