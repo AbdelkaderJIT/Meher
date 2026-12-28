@@ -19,6 +19,8 @@ export async function vider(base: ReturnType<typeof db>) {
   await base.metier.deleteMany({ where: { id: { gt: 9 } } });
   await base.causeTempsPerdu.deleteMany({ where: { id: { gt: 6 } } });
   await base.metier.updateMany({ data: { actif: true } });
+  await base.metier.updateMany({ where: { id: { lt: 9 } }, data: { necessiteOuvrier: true } });
+  await base.metier.updateMany({ where: { id: 9 }, data: { necessiteOuvrier: false } });
   await base.causeTempsPerdu.updateMany({ data: { actif: true } });
   await base.parametres.update({ where: { id: 1 }, data: { nomEntreprise: "", heuresParJour: 8, joursOuvres: [1, 2, 3, 4, 5], tauxAbsence: 0 } });
 }

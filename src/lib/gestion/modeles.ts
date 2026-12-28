@@ -78,10 +78,6 @@ async function retirerGroupesVides(tx: Tx, modeleId: number) {
   await tx.modeleEnsemble.deleteMany({ where: { modeleId, pieces: { none: {} } } });
 }
 
-async function renumeroterOrdre(tx: Tx, ids: number[]) {
-  for (const [ordre, id] of ids.entries()) await tx.modeleOperation.update({ where: { id }, data: { ordre } });
-}
-
 /** Adds (id null) or changes an operation. A new one goes after the last operation of its pièce. */
 export async function enregistrerOperation(base: Base, modeleId: number, id: number | null, saisie: SaisieOperation) {
   const { numero, ensemble, piece, apres, ...champs } = saisie;
@@ -112,11 +108,11 @@ export async function enregistrerOperation(base: Base, modeleId: number, id: num
       await tx.modeleOperation.update({ where: { id: operationId }, data });
       await tx.modeleOperationDependance.deleteMany({ where: { operationId } });
     } else {
-      operationId = (await tx.modeleOperation.create({ data: { ...data, modeleId, ordre: operations.length } })).id;
-      const ids = operations.map((o) => o.id);
-      const derniere = operations.findLastIndex((o) => o.pieceId === pieceId);
-      ids.splice(derniere < 0 ? ids.length : derniere + 1, 0, operationId);
-      await renumeroterOrdre(tx, ids);
+      // Few queries: the hosted database is far. Only what follows is shifted.
+      const derniere = operations.findLast((o) => o.pieceId === pieceId) ?? operations.at(-1);
+      const ordre = derniere ? derniere.ordre + 1 : 0;
+      await tx.modeleOperation.updateMany({ where: { modeleId, ordre: { gte: ordre } }, data: { ordre: { increment: 1 } } });
+      operationId = (await tx.modeleOperation.create({ data: { ...data, modeleId, ordre } })).id;
     }
     await tx.modeleOperationDependance.createMany({ data: dependances.map((dependDeId) => ({ operationId, dependDeId })) });
     await retirerGroupesVides(tx, modeleId);
@@ -127,12 +123,12 @@ export async function enregistrerOperation(base: Base, modeleId: number, id: num
 export async function deplacerOperation(base: Base, id: number, sens: "haut" | "bas") {
   await base.$transaction(async (tx) => {
     const { modeleId } = await tx.modeleOperation.findUniqueOrThrow({ where: { id } });
-    const ids = (await tx.modeleOperation.findMany({ where: { modeleId }, orderBy: PAR_ORDRE, select: { id: true } })).map((o) => o.id);
-    const de = ids.indexOf(id);
-    const vers = sens === "haut" ? de - 1 : de + 1;
-    if (vers < 0 || vers >= ids.length) return;
-    [ids[de], ids[vers]] = [ids[vers]!, ids[de]!];
-    await renumeroterOrdre(tx, ids);
+    const liste = await tx.modeleOperation.findMany({ where: { modeleId }, orderBy: PAR_ORDRE, select: { id: true, ordre: true } });
+    const de = liste.findIndex((o) => o.id === id);
+    const voisine = liste[sens === "haut" ? de - 1 : de + 1];
+    if (!voisine) return;
+    await tx.modeleOperation.update({ where: { id }, data: { ordre: voisine.ordre } });
+    await tx.modeleOperation.update({ where: { id: voisine.id }, data: { ordre: liste[de]!.ordre } });
   });
 }
 

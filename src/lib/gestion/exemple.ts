@@ -7,8 +7,8 @@ import { ErreurMetier } from "./erreur";
 export async function charger(base: PrismaClient) {
   await base.$transaction(
     async (tx) => {
+      if (await tx.modele.count({ where: { exemple: true } })) return; // already loaded, even if renamed
       const existant = await tx.modele.findUnique({ where: { nom: donnees.modele.nom } });
-      if (existant?.exemple) return; // already loaded
       if (existant) throw new ErreurMetier(`Un modèle « ${existant.nom} » existe déjà : l’exemple n’a pas été chargé.`);
 
       const pris = [

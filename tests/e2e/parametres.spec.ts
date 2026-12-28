@@ -150,8 +150,15 @@ test("modèle : créer, ajouter des opérations, refuser une boucle, déplacer",
   await page.reload();
   await expect.poll(ordre).toEqual(["20", "10"]);
 
+  // A number inserted between two others: the form is emptied all the same.
+  await ajout.getByLabel("N°").fill("15");
+  await ajouter("Chanfreiner", "1", "");
+  await expect.poll(ordre).toEqual(["20", "10", "15"]);
+  await expect(ajout.getByLabel("Opération")).toHaveValue("");
+  await expect(ajout.getByLabel("N°")).toHaveValue("30");
+
   await page.getByRole("button", { name: "Supprimer l’opération 10" }).click();
-  await expect.poll(ordre).toEqual(["20"]);
+  await expect.poll(ordre).toEqual(["20", "15"]);
   await expect(ligne(20)).toContainText("Rouler");
 
   const caracteristiques = formulaire(page, "Caractéristiques");
@@ -177,9 +184,13 @@ test("données d’exemple : 45 opérations et 466 heures, puis suppression", as
   await page.getByRole("heading", { level: 3, name: "Opérations" }).scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 700);
   await page.screenshot({ path: "test-results/modele-tablette.png" });
-  // On a tablet, every button of the table is visible without scrolling sideways.
-  const depasse = await page.locator("table").evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth);
-  expect(depasse).toBeLessThanOrEqual(0);
+  // Tablet, upright or not, and computer: every button is visible without scrolling sideways.
+  for (const width of [820, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const depasse = await page.locator("table").evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth);
+    expect(depasse, `width ${width}`).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 820, height: 1180 });
   await rubrique(page, "Ouvriers");
   await page.screenshot({ path: "test-results/ouvriers-tablette.png", fullPage: true });
 

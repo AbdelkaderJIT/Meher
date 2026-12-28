@@ -35,6 +35,8 @@ export function Operations({ modeleId, operations, metiers, machines }: Props) {
   const [enCours, setEnCours] = useState<number | null>(null);
   const prochain = Math.max(0, ...operations.map((o) => o.numero)) + 10;
   const derniere = operations.at(-1);
+  // Changes after every addition, wherever the new number falls.
+  const dernierAjout = Math.max(0, ...operations.map((o) => o.id));
   const nom = (liste: Choix[], id: number | null) => liste.find((c) => c.id === id)?.nom ?? "";
 
   // Active choices, plus the current one: editing must not change it silently.
@@ -131,7 +133,7 @@ export function Operations({ modeleId, operations, metiers, machines }: Props) {
       <div className={`${carte} mt-3`}>
         <p className="mb-2 font-medium">Ajouter une opération</p>
         {/* A new key empties the fields; ensemble, pièce, métier and machine are proposed again. */}
-        <Formulaire key={prochain} titre="Ajouter une opération" envoyer="Ajouter" action={enregistrerOperation.bind(null, modeleId, null)}>
+        <Formulaire key={dernierAjout} titre="Ajouter une opération" envoyer="Ajouter" action={enregistrerOperation.bind(null, modeleId, null)}>
           {champsOperation({ numero: prochain, ensemble: derniere?.ensemble, piece: derniere?.piece, metierId: derniere?.metierId })}
         </Formulaire>
       </div>

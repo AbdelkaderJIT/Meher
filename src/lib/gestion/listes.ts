@@ -76,7 +76,8 @@ export async function supprimerJourFerme(base: Base, date: string) {
 }
 
 export async function enregistrerMetier(base: Base, id: number | null, donnees: z.output<typeof S.Metier>) {
-  if (id && !donnees.necessiteOuvrier && (await base.ouvrier.count({ where: { metierId: id } }))) {
+  const sesOuvriers = { OR: [{ metierId: id ?? 0 }, { metiersSecondaires: { some: { metierId: id ?? 0 } } }] };
+  if (id && !donnees.necessiteOuvrier && (await base.ouvrier.count({ where: sesOuvriers }))) {
     throw new ErreurMetier("Des ouvriers ont ce métier : il nécessite un ouvrier.");
   }
   if (id) await base.metier.update({ where: { id }, data: donnees });

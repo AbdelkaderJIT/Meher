@@ -40,6 +40,10 @@ describe("delete or deactivate", () => {
     await listes.enregistrerOuvrier(base, null, { nom: "A", metierId: 2, secondaires: [4] });
     await expect(listes.supprimerMetier(base, 4)).rejects.toThrow("Désactivez-le");
   });
+  it("does not make a métier 'sans ouvrier' while a worker has it, even as a second one", async () => {
+    await listes.enregistrerOuvrier(base, null, { nom: "A", metierId: SOUDEUR, secondaires: [2] });
+    await expect(listes.enregistrerMetier(base, 2, { nom: "Chaudronnier", necessiteOuvrier: false })).rejects.toThrow("Des ouvriers ont ce métier");
+  });
   it("refuses a worker whose main métier needs no worker", async () => {
     await expect(listes.enregistrerOuvrier(base, null, { nom: "A", metierId: 9, secondaires: [] })).rejects.toThrow("métier");
   });
@@ -54,6 +58,19 @@ describe("model operations", () => {
     expect((await lignes(id)).map((o) => o.numero)).toEqual([10, 20, 30]);
     await modeles.deplacerOperation(base, trente.id, "bas"); // already last
     expect((await lignes(id)).map((o) => o.numero)).toEqual([10, 20, 30]);
+  });
+  it("rewrites only the rows that change, because the hosted database is far", async () => {
+    const id = await modele(op(10), op(20), op(30), op(40));
+    const versions = async () =>
+      new Map((await base.$queryRaw<{ numero: number; v: string }[]>`SELECT "numero", xmin::text AS v FROM "ModeleOperation"`).map((l) => [l.numero, l.v]));
+    const changees = async (action: () => Promise<unknown>) => {
+      const avant = await versions();
+      await action();
+      return [...(await versions())].filter(([n, v]) => avant.has(n) && avant.get(n) !== v).map(([n]) => n).sort((a, b) => a - b);
+    };
+    const vingt = (await lignes(id))[1]!.id;
+    expect(await changees(() => modeles.deplacerOperation(base, vingt, "bas"))).toEqual([20, 30]);
+    expect(await changees(() => modeles.enregistrerOperation(base, id, null, op(50, [], { piece: "Fond" })))).toEqual([]);
   });
   it("refuses a loop and keeps the model unchanged", async () => {
     const id = await modele(op(10), op(20, [10]));
@@ -116,6 +133,12 @@ describe("example data", () => {
     expect(Number(_sum.heuresPrevues)).toBe(466);
     await exemple.supprimer(base);
     expect(await total()).toEqual([0, 0, 0, 0]);
+  });
+  it("is not loaded twice after its model is renamed", async () => {
+    await exemple.charger(base);
+    await modeles.renommer(base, (await base.modele.findFirstOrThrow()).id, "Ma chaudière");
+    await exemple.charger(base);
+    expect(await total()).toEqual([12, 4, 1, 45]);
   });
   it("does not take over a worker of the same name", async () => {
     await listes.enregistrerOuvrier(base, null, { nom: "Soudeur 1", metierId: SOUDEUR, secondaires: [] });
