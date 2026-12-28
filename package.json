@@ -21,7 +21,8 @@
     "compte:creer": "tsx scripts/creer-compte.ts",
     "test:db": "vitest run --config vitest.db.config.ts",
     "exemple:charger": "tsx scripts/exemple.ts charger",
-    "exemple:supprimer": "tsx scripts/exemple.ts supprimer"
+    "exemple:supprimer": "tsx scripts/exemple.ts supprimer",
+    "exemple:supprimer-projet": "tsx scripts/exemple.ts supprimer-projet"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

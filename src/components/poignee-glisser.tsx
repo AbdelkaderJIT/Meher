@@ -2,6 +2,9 @@
 import { useState, useTransition } from "react";
 import type { Resultat } from "@/lib/resultat";
 
+const BORD = 90; // px
+const PAS = 18;
+
 interface Props {
   id: number;
   numero: number;
@@ -25,6 +28,12 @@ export function PoigneeGlisser({ id, numero, placer }: Props) {
         onPointerDown={(e) => {
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        // The list is longer than the screen: it scrolls when the finger nears the top or the bottom.
+        onPointerMove={(e) => {
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          if (e.clientY < BORD) window.scrollBy(0, -PAS);
+          else if (e.clientY > window.innerHeight - BORD) window.scrollBy(0, PAS);
         }}
         onPointerUp={(e) => {
           const ligne = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-operation]");

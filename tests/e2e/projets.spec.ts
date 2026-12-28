@@ -128,10 +128,46 @@ test("opérations : glisser, monter, bloquer, supprimer", async ({ page }) => {
   await page.getByRole("navigation", { name: "Onglets du projet" }).getByRole("link", { name: "Opérations" }).click();
   await page.getByRole("button", { name: "Débloquer l’opération 60", exact: true }).click();
   await expect(ligne(page, 60)).toContainText("À faire");
+  const question = page.waitForEvent("dialog");
+  await page.getByRole("button", { name: "Supprimer l’opération 440", exact: true }).click();
+  expect((await question).message()).toContain("Elle ne sera plus attendue par : 450.");
+  await expect(ligne(page, 440)).toHaveCount(0);
   await page.getByRole("button", { name: "Supprimer l’opération 450", exact: true }).click();
   await expect(ligne(page, 450)).toHaveCount(0);
 
   await ouvrir(page, "P-2027-001", "Opérations");
   await page.getByRole("button", { name: "Supprimer l’opération 10", exact: true }).click();
   await expect(page.locator("main [role=alert]")).toContainText("Des heures sont enregistrées");
+});
+
+test.describe("tablette tactile", () => {
+  test.use({ hasTouch: true, viewport: { width: 820, height: 900 } });
+
+  test("glisser au doigt, et la liste défile au bord de l’écran", async ({ page }) => {
+    await ouvrir(page, "P-2027-002", "Opérations");
+    const doigt = await page.context().newCDPSession(page);
+    const toucher = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
+      doigt.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const centre = async (nom: string) => {
+      const poignee = page.getByRole("button", { name: nom, exact: true });
+      await poignee.scrollIntoViewIfNeeded();
+      const b = (await poignee.boundingBox())!;
+      return [b.x + b.width / 2, b.y + b.height / 2] as const;
+    };
+
+    await page.getByRole("button", { name: "Glisser l’opération 20", exact: true }).evaluate((e) => e.scrollIntoView({ block: "center" }));
+    const [x, y] = await centre("Glisser l’opération 20");
+    const cible = (await ligne(page, 40).boundingBox())!;
+    await toucher("touchStart", x, y);
+    await toucher("touchMove", x, cible.y + 10);
+    await toucher("touchEnd");
+    await expect.poll(async () => (await numeros(page)).slice(0, 4)).toEqual([10, 30, 40, 20]);
+
+    const [x2, y2] = await centre("Glisser l’opération 10");
+    const avant = await page.evaluate(() => window.scrollY);
+    await toucher("touchStart", x2, y2);
+    for (let i = 0; i < 6; i++) await toucher("touchMove", x2, 880 + (i % 2));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(avant);
+    await toucher("touchEnd");
+  });
 });

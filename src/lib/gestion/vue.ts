@@ -8,9 +8,8 @@ import * as projets from "./projets";
 export async function vueProjet(base: PrismaClient, id: number, aujourdhui: Jour) {
   const projet = await projets.lire(base, id);
   if (!projet) return null;
-  const { donnees, planning } = await calculer(base, aujourdhui);
+  const { donnees, planning } = await calculer(base, aujourdhui, { archives: projet.archive });
   const calendrier = creerCalendrier(donnees);
-  // An archived project is not planned at all.
   const resultat = planning.projets.find((p) => p.projetId === id) ?? null;
   const promise = projet.livraisonPromise;
   return {

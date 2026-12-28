@@ -121,6 +121,12 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
   const derniere = operations.at(-1);
   const dernierAjout = Math.max(0, ...operations.map((o) => o.id));
 
+  const suppression = (o: LigneOperation) => {
+    const suivantes = operations.filter((x) => x.apres.includes(o.numero)).map((x) => x.numero);
+    const attente = suivantes.length ? ` Elle ne sera plus attendue par : ${suivantes.join(", ")}.` : "";
+    return `Supprimer l’opération ${o.numero} « ${o.nom} » ?${attente}`;
+  };
+
   const champsOperation = (o: Partial<LigneOperation>) => (
     <>
       <label className={`${etiquette} w-20`}>N°<input name="numero" inputMode="numeric" required defaultValue={o.numero} className={champ} /></label>
@@ -220,7 +226,7 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
                             <BoutonAction className={petit} libelle={`Monter l’opération ${o.numero}`} disabled={i === 0} action={deplacerOperation.bind(null, o.id, "haut")}>↑</BoutonAction>
                             <BoutonAction className={petit} libelle={`Descendre l’opération ${o.numero}`} disabled={i === operations.length - 1} action={deplacerOperation.bind(null, o.id, "bas")}>↓</BoutonAction>
                             <button type="button" className={petit} aria-label={`Modifier l’opération ${o.numero}`} onClick={() => setModifiee(o.id)}>Modifier</button>
-                            <BoutonAction className={petit} libelle={`Supprimer l’opération ${o.numero}`} confirmation={`Supprimer l’opération ${o.numero} « ${o.nom} » ?`} action={supprimerOperation.bind(null, o.id)}>Supprimer</BoutonAction>
+                            <BoutonAction className={petit} libelle={`Supprimer l’opération ${o.numero}`} confirmation={suppression(o)} action={supprimerOperation.bind(null, o.id)}>Supprimer</BoutonAction>
                             {o.statut !== "TERMINEE" && (
                               <BoutonAction className={`${petit} col-span-2`} libelle={`${o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"} l’opération ${o.numero}`} action={bloquerOperation.bind(null, o.id, o.statut !== "BLOQUEE")}>
                                 {o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"}

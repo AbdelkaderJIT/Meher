@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import * as exemple from "@/lib/gestion/exemple";
 import { calculer } from "@/lib/gestion/planning";
+import { vueProjet } from "@/lib/gestion/vue";
 import * as projets from "@/lib/gestion/projets";
 import { bilanProjet } from "@/lib/planning/suivi";
 import { baseDeTest, vider } from "../base";
@@ -219,5 +220,29 @@ describe("launching and priorities", () => {
     await projets.archiver(base, id, true);
     const { planning } = await calculer(base, "2027-01-11");
     expect(planning.projets.map((p) => p.projetId)).toEqual([enCours]);
+  });
+});
+
+describe("archived and example projects", () => {
+  beforeEach(async () => exemple.charger(base));
+
+  it("keeps the dates of an archived delivered project", async () => {
+    const { id } = await projetExemple();
+    const jour = new Date("2027-01-15T00:00:00Z");
+    await base.operation.updateMany({ where: { projetId: id }, data: { statut: "TERMINEE", debutReel: new Date("2027-01-04T00:00:00Z"), finReelle: jour } });
+    await projets.livrer(base, id, "2027-01-15");
+    await projets.archiver(base, id, true);
+    const vue = (await vueProjet(base, id, "2027-02-01"))!;
+    expect(vue.resultat?.fin).toBe("2027-01-15");
+    expect(vue.resultat?.operations[0]?.fin).toBe("2027-01-15");
+    expect((await calculer(base, "2027-02-01")).planning.projets).toEqual([]);
+  });
+
+  it("removes the example project even when a real project uses the example model", async () => {
+    const modeleId = (await modeleExemple()).id;
+    await projets.creer(base, { ...fiche(), modeleId }, AUJOURDHUI);
+    await exemple.supprimerProjet(base);
+    expect((await base.projet.findMany()).map((p) => p.numero)).toEqual(["P-2027-010"]);
+    expect([await base.jourValide.count(), await base.saisie.count()]).toEqual([0, 0]);
   });
 });

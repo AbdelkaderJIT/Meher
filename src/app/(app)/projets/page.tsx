@@ -25,7 +25,7 @@ export default async function PageProjets({ searchParams }: { searchParams: Rech
     db().projet.findMany({ orderBy: { id: "desc" }, include: { modele: { select: { nom: true } } } }),
     db().modele.findMany({ where: { actif: true }, orderBy: { nom: "asc" }, select: { id: true, nom: true } }),
     prochainNumero(db(), jour.slice(0, 4)),
-    calculer(db(), jour),
+    calculer(db(), jour, { archives: Boolean((await searchParams).archives) }),
   ]);
   const calendrier = creerCalendrier(donnees);
   const texte = q.trim().toLocaleLowerCase("fr");

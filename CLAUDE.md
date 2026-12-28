@@ -13,7 +13,7 @@ The full specification is `docs/Prompt Claude Code - application chaudières.md`
 Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Paramètres and Modèles · 4 Projets, assignment, Gantt · 5 Suivi du jour, temps perdu · 6 Charge, Qui fait quoi, Tableau de bord, alerts, preview · 7 Excel · 8 backup, Render, French guide.
 
 ## Commands
-`npm run db:up` (local PostgreSQL in Docker, port 5433) · `db:deploy` (apply migrations) · `compte:creer` · `exemple:charger` / `exemple:supprimer` · `dev` · `typecheck` · `lint` · `test` (Vitest) · `test:db` (database rules, on `chaudiere_test`) · `build` then `test:e2e` (Playwright, port 4300, database `chaudiere_test`)
+`npm run db:up` (local PostgreSQL in Docker, port 5433) · `db:deploy` (apply migrations) · `compte:creer` · `exemple:charger` / `exemple:supprimer` / `exemple:supprimer-projet` · `dev` · `typecheck` · `lint` · `test` (Vitest) · `test:db` (database rules, on `chaudiere_test`) · `build` then `test:e2e` (Playwright, port 4300, database `chaudiere_test`)
 
 ## Technical rules
 - Next.js App Router, strict TypeScript, PostgreSQL, Prisma 7 with migrations, Tailwind, ExcelJS on the server (never stored on disk). Host: Render; database at another provider through `DATABASE_URL`.

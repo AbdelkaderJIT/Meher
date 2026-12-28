@@ -8,7 +8,11 @@ import type { DonneesPlanning } from "@/lib/planning/types";
 
 const jour = (date: Date | null) => (date ? depuisBase(date) : null);
 
-export async function charger(base: PrismaClient, aujourdhui: Jour): Promise<DonneesPlanning> {
+/**
+ * `archives` also plans the archived projects, to show their dates. It is safe:
+ * only projects that occupy nobody (Planifié, Livré) can be archived.
+ */
+export async function charger(base: PrismaClient, aujourdhui: Jour, { archives = false } = {}): Promise<DonneesPlanning> {
   const [parametres, ouvriers, machines, fermes, valide, projets] = await Promise.all([
     base.parametres.findUniqueOrThrow({ where: { id: 1 } }),
     // Inactive ones too: finished or ongoing operations still name them.
@@ -17,7 +21,7 @@ export async function charger(base: PrismaClient, aujourdhui: Jour): Promise<Don
     base.jourFerme.findMany(),
     base.jourValide.findFirst({ orderBy: { date: "desc" } }),
     base.projet.findMany({
-      where: { archiveLe: null },
+      where: archives ? {} : { archiveLe: null },
       include: { operations: { include: { metier: true, ouvriers: true, dependances: true, saisies: true } } },
     }),
   ]);
@@ -69,7 +73,7 @@ export async function charger(base: PrismaClient, aujourdhui: Jour): Promise<Don
   };
 }
 
-export async function calculer(base: PrismaClient, aujourdhui: Jour) {
-  const donnees = await charger(base, aujourdhui);
+export async function calculer(base: PrismaClient, aujourdhui: Jour, options?: { archives?: boolean }) {
+  const donnees = await charger(base, aujourdhui, options);
   return { donnees, planning: planifier(donnees) };
 }
