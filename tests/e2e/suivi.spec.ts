@@ -41,6 +41,12 @@ test("le premier jour à valider s’ouvre, prévu comme au planning ; un clic l
   await expect(champ(page, "Heures travaillées, Soudeur 1, P-2027-001, opération 60")).toHaveValue("2");
   await expect(champ(page, "Heures travaillées, Chaudronnier 1, P-2027-001, opération 50")).toHaveValue("6");
   await expect(champ(page, "Terminée, P-2027-001, opération 50")).toBeChecked();
+  // A day after one not validated yet shows the plan only: no false overload.
+  await ouvrirJour(page, "2027-01-12");
+  await etat(page, "En attente");
+  await expect(ligne(page, "Soudeur 2", 210)).toBeVisible();
+  await expect(page.getByText(/pour une journée de/)).toHaveCount(0);
+  await ouvrirJour(page, "2027-01-11");
   await page.screenshot({ path: info.outputPath("jour.png"), fullPage: true });
   for (const width of [820, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });

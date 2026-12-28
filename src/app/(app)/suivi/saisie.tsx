@@ -218,7 +218,8 @@ export function Saisie({ journee }: { journee: Journee }) {
         </thead>
         <tbody>
           {groupes.map(({ ouvrier, lignes: siennes }) => {
-            const total = Math.round(siennes.reduce((t, l) => t + lire(l.travaillees) + lire(l.perdues), 0) * 100) / 100;
+            // On a day only shown, the planned hours: its worked hours are not known yet.
+            const total = Math.round(siennes.reduce((t, l) => t + (modifiable ? lire(l.travaillees) + lire(l.perdues) : (l.prevu ?? 0)), 0) * 100) / 100;
             const qui = ouvrier?.nom ?? "Sans ouvrier";
             return (
               <Fragment key={ouvrier?.id ?? 0}>

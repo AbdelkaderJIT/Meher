@@ -46,7 +46,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - `src/lib/journee.ts` (what a day proposes, pure), `gestion/journee.ts` (read and save a day). Page `src/app/(app)/suivi/`.
 - One save for "Valider la journée" and for correcting a validated day: it replaces the day's `Saisie` lines and recalculates status, real dates and remaining hours of the operations concerned. A validated day is read from `Saisie`, not from the planning.
 - Only the first day not validated can be validated, never a future one. Delivered and archived projects are never changed.
-- Proposed hours are the planned ones, capped at the work left. An operation nobody is assigned to proposes **0 h** until a worker is picked.
+- Proposed hours are the planned ones, capped at the work left. An operation nobody is assigned to proposes **0 h** until a worker is picked; worked hours without a worker are refused when the métier needs one.
 - Lost hours need a cause, do not start an operation and do not reduce its remaining work. Hours used up without "Terminée" require the remaining hours.
 - A day validated while only the example project is launched is marked `exemple`.
 - `DATE_SIMULEE` in `.env` (YYYY-MM-DD) replaces today, **only** to try the example or in tests; a banner shows it. Browser tests use 2027-01-13.

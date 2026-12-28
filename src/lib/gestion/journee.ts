@@ -117,17 +117,18 @@ export async function lire(base: PrismaClient, date: Jour, aujourdhui: Jour) {
         if (!troncon && !sansTravail) continue;
         const source = projet.operations.find((x) => x.id === o.operationId)!;
         const finit = sansTravail || o.troncons.at(-1)!.jour === date;
-        if (finit && !o.nonAffectee) finies.add(o.operationId);
-        lignes.push(
-          ...proposer({
-            operationId: o.operationId,
-            ouvriers: source.ouvriers.map((w) => w.id),
-            nonAffectee: o.nonAffectee,
-            reste: source.heuresRestantes,
-            duree: troncon ? troncon.fin - troncon.debut : 0,
-            finit,
-          }).map((l) => ({ ...l, perdues: 0, causeId: null, remarque: "" })),
-        );
+        const proposees = proposer({
+          operationId: o.operationId,
+          ouvriers: source.ouvriers.map((w) => w.id),
+          nonAffectee: o.nonAffectee,
+          reste: source.heuresRestantes,
+          duree: troncon ? troncon.fin - troncon.debut : 0,
+          finit,
+        });
+        // With an absence rate the plan is longer than the work: a full day can do all of it.
+        const toutFait = etat === "A_VALIDER" && source.heuresRestantes > 0 && proposees.reduce((t, l) => t + l.travaillees, 0) > source.heuresRestantes - 0.005;
+        if ((finit || toutFait) && !o.nonAffectee) finies.add(o.operationId);
+        lignes.push(...proposees.map((l) => ({ ...l, perdues: 0, causeId: null, remarque: "" })));
       }
     }
   }
@@ -204,7 +205,7 @@ export async function enregistrer(base: PrismaClient, date: Jour, saisie: Saisie
       const ids = [...new Set([...anciennes.filter((s) => !verrouille(s.operation.projet)), ...saisies].map((s) => s.operationId))];
 
       const operations = new Map(
-        (await tx.operation.findMany({ where: { id: { in: ids } }, include: { projet: true } })).map((o) => [o.id, o]),
+        (await tx.operation.findMany({ where: { id: { in: ids } }, include: { projet: true, metier: true } })).map((o) => [o.id, o]),
       );
       for (const { operationId } of saisies) {
         const o = operations.get(operationId);
@@ -221,6 +222,10 @@ export async function enregistrer(base: PrismaClient, date: Jour, saisie: Saisie
       const parOuvrier = new Map<number, number>();
       for (const l of lignes) {
         if (l.heuresPerdues > 0 && l.causeId === null) throw new ErreurMetier(`${nom(l.operationId)} : choisissez une cause pour les heures perdues.`);
+        // Real hours are counted per worker: only heat treatment, drying and the like have none.
+        if (l.heuresTravaillees > 0 && l.ouvrierId === null && operations.get(l.operationId)!.metier.necessiteOuvrier) {
+          throw new ErreurMetier(`${nom(l.operationId)} : indiquez qui a travaillé.`);
+        }
         const cle = l.ouvrierId ?? -l.operationId;
         const total = (parOuvrier.get(cle) ?? 0) + l.heuresTravaillees + l.heuresPerdues;
         if (total > 24) throw new ErreurMetier(`${nom(l.operationId)} : plus de 24 heures sur la journée pour une même personne.`);

@@ -108,6 +108,24 @@ describe("validating", () => {
     ).rejects.toThrow("livré");
   });
 
+  it("as proposed is never refused when an absence rate is set", { timeout: 300_000 }, async () => {
+    await base.parametres.update({ where: { id: 1 }, data: { tauxAbsence: 0.05 } });
+    for (let tour = 0; tour < 60; tour++) {
+      if (!(await base.operation.count({ where: { projetId, statut: { not: "TERMINEE" } } }))) break;
+      await valider((await lire(LUNDI)).prochain!);
+    }
+    expect(await base.operation.count({ where: { projetId, statut: "TERMINEE" } })).toBe(45);
+    expect((await bilan())[0]).toBe(468); // real work, without the margin of the rate
+  });
+
+  it("refuses worked hours without a worker when the métier needs one", async () => {
+    const [op60, op290] = [await operation(60), await operation(290)];
+    await expect(valider(LUNDI, (s) => (ligneDe(s, op60.id).ouvrierId = null))).rejects.toThrow("Opération 60 (P-2027-001) : indiquez qui a travaillé.");
+    // Heat treatment needs nobody.
+    await valider(LUNDI, (s) => s.lignes.push({ operationId: op290.id, ouvrierId: null, heuresTravaillees: 1, heuresPerdues: 0, causeId: null, remarque: "" }));
+    expect((await operation(290)).statut).toBe("EN_COURS");
+  });
+
   it("with lost hours only, does not start the operation and gives test C of the specification", async () => {
     await valider(LUNDI);
     const [op60, soudeur, maladie] = [await operation(60), await ouvrier("Soudeur 1"), await cause("Maladie")];
