@@ -58,6 +58,13 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - "All projects" leaves out estimations of Planifié projects; a selected project shows them, labelled. Archived projects keep their past hours.
 - `src/lib/alertes.ts` (pure): launched projects only, never blocking. They never warn about the past. "Surcharge" compares each worker's remaining work for projects due by a date (planned work on unvalidated past days counted as done) with the hours from today to that date. "Équipe" uses `pretDepuis` from the engine (ready day, not moved by validated days).
 
+## Excel reports (phase 7)
+- `gestion/export.ts` builds both workbooks from the screens' calculations (`vueProjet`, `gestion/lignes.ts`, `bilanProjet`, `grille`, `lireAtelier`, `tableauCharge`, `quiFaitQuoi`); `src/lib/excel.ts` lays them out. Routes `projets/[id]/export` and `charge/export`; the buttons are plain `<a>` links.
+- "Situation au" and the file name use today's date. At least 10 week columns, as in the model. Weeks show their Monday above "Sem. n".
+- The global report always covers all projects, from the week and for the period shown on screen.
+- `tests/fixtures/valeurs-modele-export.json` holds the values stored in `docs/modele-export.xlsx` (ExcelJS cannot open that file).
+- ExcelJS needs `horizontalDpi`/`verticalDpi` in the page setup, or Excel does not fit the pages.
+
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.
 - Real hours and temps perdu are always sums of `Saisie` lines, never typed twice. `ouvrierId` is empty for operations without a worker.

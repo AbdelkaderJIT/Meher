@@ -18,6 +18,8 @@ export async function vueProjet(base: PrismaClient, id: number, aujourdhui: Jour
     donnees,
     joursAValider: planning.joursAValider,
     calendrier,
+    /** Working days between "Fin prévue au départ" and today's forecast. */
+    retardDepart: resultat?.fin && projet.finPrevueDepart ? calendrier.ecart(projet.finPrevueDepart, resultat.fin) : null,
     /** Working days between the promised delivery and the forecast: positive = late. */
     retard: resultat?.fin && promise ? calendrier.ecart(promise, resultat.fin) : null,
   };

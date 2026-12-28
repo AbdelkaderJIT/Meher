@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EnTete, EtatVide } from "@/components/page";
 import { bouton, champ, etiquette } from "@/components/styles";
-import { ajouterJours, lundi, premiereSemaine, quiFaitQuoi, tableauCharge } from "@/lib/charge";
-import { aujourdhui, estJour, formatJour, versBase, type Jour } from "@/lib/dates";
+import { lundi, premiereSemaine, quiFaitQuoi, tableauCharge } from "@/lib/charge";
+import { aujourdhui, estJour, formatJour } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { formatNombre } from "@/lib/formats";
 import { lireAtelier } from "@/lib/gestion/charge";
+import { lirePeriode, periodeDe, PERIODES } from "@/lib/periode";
 import { exigerUtilisateur } from "@/lib/session";
 import { QuiFaitQuoi } from "./qui-fait-quoi";
 import { Tableau } from "./tableau";
@@ -14,36 +15,6 @@ import { Tableau } from "./tableau";
 export const metadata: Metadata = { title: "Charge" };
 
 type Recherche = Promise<{ vue?: string; projet?: string; depuis?: string; periode?: string; date?: string; projetAffiche?: string; depuisAffiche?: string }>;
-const PERIODES = { jour: "Jour", semaine: "Semaine", mois: "Mois" } as const;
-type Periode = keyof typeof PERIODES;
-
-const jourSemaine = (j: Jour) => versBase(j).getUTCDay() || 7;
-const moisSuivant = (j: Jour, sens: 1 | -1) => {
-  const date = versBase(`${j.slice(0, 7)}-01`);
-  date.setUTCMonth(date.getUTCMonth() + sens);
-  return date.toISOString().slice(0, 10);
-};
-
-/** The days of the period, and the first day of the periods before and after. */
-function periodeDe(periode: Periode, date: Jour, ouvre: (j: Jour) => boolean) {
-  const voisin = (sens: 1 | -1) => {
-    let j = ajouterJours(date, sens);
-    while (!ouvre(j)) j = ajouterJours(j, sens);
-    return j;
-  };
-  const de = (debut: Jour, fin: Jour) => {
-    const jours: Jour[] = [];
-    for (let j = debut; j < fin; j = ajouterJours(j, 1)) if (ouvre(j)) jours.push(j);
-    return jours;
-  };
-  if (periode === "jour") return { jours: [date], avant: voisin(-1), apres: voisin(1) };
-  if (periode === "semaine") {
-    const debut = lundi(date);
-    return { jours: de(debut, ajouterJours(debut, 7)), avant: ajouterJours(debut, -7), apres: ajouterJours(debut, 7) };
-  }
-  return { jours: de(`${date.slice(0, 7)}-01`, moisSuivant(date, 1)), avant: moisSuivant(date, -1), apres: moisSuivant(date, 1) };
-}
-
 export default async function PageCharge({ searchParams }: { searchParams: Recherche }) {
   await exigerUtilisateur();
   const recherche = await searchParams;
@@ -52,7 +23,7 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
 
   const vue = recherche.vue === "qui" ? "qui" : "charge";
   const projet = activite.projets.find((p) => String(p.id) === recherche.projet);
-  const periode: Periode = recherche.periode && recherche.periode in PERIODES ? (recherche.periode as Periode) : "semaine";
+  const periode = lirePeriode(recherche.periode);
   const date = recherche.date && estJour(recherche.date) ? recherche.date : jour;
   // Another project with the date left as it was: that date belonged to the previous one.
   const changeDeProjet =
@@ -65,15 +36,17 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
     return `/charge?${parametres}`;
   };
 
-  // Days worked outside the usual week, if the settings changed since, stay visible.
-  const travailles = new Set(activite.operations.flatMap((o) => o.saisies.map((s) => s.jour)));
-  const jours = periodeDe(periode, date, (j) => activite.joursOuvres.includes(jourSemaine(j)) || travailles.has(j));
+  const jours = periodeDe(periode, date, activite);
   const vide = premiereSemaine(activite, projet?.id) === null;
   const charge = tableauCharge(activite, { depuis, projetId: projet?.id });
 
   return (
     <>
-      <EnTete titre="Charge" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <EnTete titre="Charge" />
+        {/* All projects, from the week and for the period shown. A plain link: <Link> could fetch the file in advance. */}
+        <a href={`/charge/export?${new URLSearchParams({ depuis, periode, date })}`} className={bouton}>Exporter en Excel</a>
+      </div>
       <nav aria-label="Vues de la charge" className="mb-4 flex flex-wrap gap-2">
         {([["charge", "Tableau de charge"], ["qui", "Qui fait quoi"]] as const).map(([v, nom]) => (
           <Link

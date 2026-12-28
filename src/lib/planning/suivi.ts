@@ -33,6 +33,11 @@ export function heuresRestantes(
   return Math.max(0, arrondir(base - somme(deduites.map((s) => s.heuresTravaillees))));
 }
 
+/** Real and lost hours of one operation. */
+export function calculerHeures(saisies: SaisieHeures[]) {
+  return { reelles: somme(saisies.map((s) => s.heuresTravaillees)), perdues: somme(saisies.map((s) => s.heuresPerdues)) };
+}
+
 export function bilanProjet(operations: { statut: StatutOperation; heuresPrevues: number; saisies: SaisieHeures[] }[]): BilanProjet {
   const reelles = (saisies: SaisieHeures[]) => somme(saisies.map((s) => s.heuresTravaillees));
   const terminees = operations.filter((o) => o.statut === "TERMINEE");

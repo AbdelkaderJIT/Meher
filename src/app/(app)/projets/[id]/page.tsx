@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Fiche projet" };
 export default async function PageFiche({ params }: { params: Promise<{ id: string }> }) {
   await exigerUtilisateur();
   const { id } = await params;
-  const { projet, resultat, retard } = await chargerProjet(id);
+  const { projet, resultat, retard, retardDepart } = await chargerProjet(id);
   const bilan = bilanProjet(projet.operations);
   const heures = (n: number) => `${formatNombre(n)} h`;
   const jour = (j: string | null) => (j ? formatJour(j) : "—");
@@ -28,6 +28,7 @@ export default async function PageFiche({ params }: { params: Promise<{ id: stri
   const resultats: [string, string][] = [
     ["Fin prévue au départ", projet.finPrevueDepart ? formatJour(projet.finPrevueDepart) : projet.statut === "PLANIFIE" ? "Fixée au lancement" : "à confirmer"],
     [projet.statut === "LIVRE" ? "Fin réelle" : "Fin prévue aujourd’hui", fin + mention],
+    ["Retard sur le plan de départ", retardDepart === null ? "—" : `${retardDepart} jour${Math.abs(retardDepart) > 1 ? "s" : ""} ouvré${Math.abs(retardDepart) > 1 ? "s" : ""}`],
     ["Retard", retard === null ? "—" : retard > 0 ? `⚠ ${texteRetard(retard)}` : "Aucun"],
     ["Marge avant livraison", retard === null ? "—" : retard > 0 ? "Aucune" : `${-retard} jour${-retard > 1 ? "s" : ""} ouvré${-retard > 1 ? "s" : ""}`],
     ["Avancement", `${Math.round(bilan.avancement * 100)} %`],
