@@ -1,7 +1,7 @@
 // Boiler templates. No "server-only": the command line scripts use this code too.
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
-import { messageBoucle, trouverBoucle } from "@/lib/planning/dependances";
 import type { z } from "zod";
+import { NOUVELLE, placer, resoudreDependances } from "./dependances";
 import { ErreurMetier } from "./erreur";
 import type * as S from "./schemas";
 
@@ -85,21 +85,8 @@ export async function enregistrerOperation(base: Base, modeleId: number, id: num
     const operations = await tx.modeleOperation.findMany({ where: { modeleId }, orderBy: PAR_ORDRE, include: { dependances: true } });
     if (id && !operations.some((o) => o.id === id)) throw new ErreurMetier("Cette opération n’existe plus.");
     const autres = operations.filter((o) => o.id !== id);
-    if (autres.some((o) => o.numero === numero)) throw new ErreurMetier(`Le numéro ${numero} est déjà utilisé dans ce modèle.`);
-
-    const NOUVELLE = -1;
     const moi = id ?? NOUVELLE;
-    const dependances = apres.map((n) => {
-      if (n === numero) return moi;
-      const attendue = autres.find((o) => o.numero === n);
-      if (!attendue) throw new ErreurMetier(`« Après » : l’opération ${n} n’existe pas dans ce modèle.`);
-      return attendue.id;
-    });
-    const boucle = trouverBoucle([
-      ...autres.map((o) => ({ id: o.id, numero: o.numero, dependances: o.dependances.map((d) => d.dependDeId) })),
-      { id: moi, numero, dependances },
-    ]);
-    if (boucle) throw new ErreurMetier(messageBoucle(boucle));
+    const dependances = resoudreDependances(autres, moi, numero, apres, "modèle");
 
     const pieceId = (await trouverPiece(tx, modeleId, ensemble, piece)).id;
     const data = { ...champs, numero, pieceId };
@@ -129,6 +116,15 @@ export async function deplacerOperation(base: Base, id: number, sens: "haut" | "
     if (!voisine) return;
     await tx.modeleOperation.update({ where: { id }, data: { ordre: voisine.ordre } });
     await tx.modeleOperation.update({ where: { id: voisine.id }, data: { ordre: liste[de]!.ordre } });
+  });
+}
+
+/** Drag and drop. */
+export async function placerOperation(base: Base, id: number, cibleId: number) {
+  await base.$transaction(async (tx) => {
+    const { modeleId } = await tx.modeleOperation.findUniqueOrThrow({ where: { id } });
+    const liste = await tx.modeleOperation.findMany({ where: { modeleId }, orderBy: PAR_ORDRE, select: { id: true, ordre: true } });
+    for (const { id: x, ordre } of placer(liste, id, cibleId)) await tx.modeleOperation.update({ where: { id: x }, data: { ordre } });
   });
 }
 

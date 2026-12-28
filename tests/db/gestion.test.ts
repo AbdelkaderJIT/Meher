@@ -59,6 +59,15 @@ describe("model operations", () => {
     await modeles.deplacerOperation(base, trente.id, "bas"); // already last
     expect((await lignes(id)).map((o) => o.numero)).toEqual([10, 20, 30]);
   });
+  it("moves an operation by drag and drop, down as well as up", async () => {
+    const id = await modele(op(10), op(20), op(30), op(40));
+    const idDe = async (n: number) => (await lignes(id)).find((o) => o.numero === n)!.id;
+    const ordre = async () => (await lignes(id)).map((o) => o.numero);
+    await modeles.placerOperation(base, await idDe(10), await idDe(30));
+    expect(await ordre()).toEqual([20, 30, 10, 40]);
+    await modeles.placerOperation(base, await idDe(40), await idDe(20));
+    expect(await ordre()).toEqual([40, 20, 30, 10]);
+  });
   it("rewrites only the rows that change, because the hosted database is far", async () => {
     const id = await modele(op(10), op(20), op(30), op(40));
     const versions = async () =>

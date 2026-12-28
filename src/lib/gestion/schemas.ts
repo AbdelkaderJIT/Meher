@@ -86,3 +86,33 @@ export const Operation = z.object({
   machineId: z.union([z.literal("").transform(() => null), identifiant("Machine non valide.")]).default(null),
   matiere: texte(),
 });
+
+export const Priorite = z.enum(["URGENTE", "HAUTE", "NORMALE"], "Choisissez une priorité.");
+
+export const Projet = z.object({
+  numero: obligatoire("Saisissez le numéro du projet.", 30),
+  client: texte(),
+  numeroCommande: texte(50),
+  priorite: Priorite,
+  dateDebut: jour("Date de début non valide."),
+  livraisonPromise: z.union([z.literal("").transform(() => null), jour("Date de livraison non valide.")]).default(null),
+  remarques: texte(2000),
+});
+
+export const NouveauProjet = Projet.extend({
+  modeleId: z.union([z.literal("").transform(() => null), identifiant("Modèle non valide.")]).default(null),
+});
+
+export const Ouvriers = z.array(Id).max(20).transform((ids) => [...new Set(ids)]);
+
+export const OperationProjet = Operation.extend({
+  numeroPlan: texte(50),
+  remarques: texte(1000),
+  ouvriers: z.array(identifiant("Ouvrier non valide.")).default([]).transform((ids) => [...new Set(ids)]),
+});
+
+export const Changement = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("lancer") }),
+  z.object({ type: z.literal("priorite"), priorite: Priorite }),
+  z.object({ type: z.literal("pause"), pause: z.boolean() }),
+]);
