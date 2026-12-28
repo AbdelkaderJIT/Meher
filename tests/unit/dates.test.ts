@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { aujourdhui, depuisBase, estJour, formatJour, formatJourLong, versBase } from "@/lib/dates";
+
+describe("dates", () => {
+  it("uses the Tunis day, not the UTC day", () => {
+    expect(aujourdhui(new Date("2027-01-04T22:59:00Z"))).toBe("2027-01-04");
+    expect(aujourdhui(new Date("2027-01-04T23:00:00Z"))).toBe("2027-01-05");
+  });
+  it("keeps the same day through the database format", () => {
+    for (const jour of ["2027-01-01", "2027-03-28", "2028-02-29", "2027-12-31"]) expect(depuisBase(versBase(jour))).toBe(jour);
+  });
+  it("refuses impossible days", () => {
+    expect(estJour("2027-02-29")).toBe(false);
+    expect(estJour("04/01/2027")).toBe(false);
+    expect(() => versBase("2027-13-01")).toThrow();
+  });
+  it("formats in French", () => {
+    expect(formatJour("2027-01-04")).toBe("04/01/2027");
+    expect(formatJourLong("2027-01-04")).toBe("lundi 4 janvier 2027");
+  });
+});

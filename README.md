@@ -1,0 +1,29 @@
+# Planification des chaudières
+
+Production planning for a boiler workshop. The rules are in `CLAUDE.md`.
+
+## Start on this computer
+
+Needs Node.js 24 and Docker Desktop (running).
+
+```
+npm install
+copy .env.example .env      (first time only: then fill in the email and password)
+npm run db:up               starts the local database
+npm run db:deploy           creates or updates the tables
+npm run compte:creer        creates the account, or changes its password
+npm run dev                 opens the app on http://localhost:3000
+```
+
+## Checks
+
+```
+npm run typecheck
+npm run lint
+npm test                    unit tests
+npm run build
+npm run test:e2e            browser tests, on a separate database (needs the build)
+```
+
+The browser tests need, once: `npx playwright install chromium` and
+`docker compose exec db createdb -U chaudiere chaudiere_test`.

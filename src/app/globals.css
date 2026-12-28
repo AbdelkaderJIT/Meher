@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-marine-950: #0f1f2e;
+  --color-marine-900: #16293b;
+  --color-marine-800: #21394f;
+  --color-marine-700: #2d4c68;
+  --color-braise-600: #b84a14;
+  --color-braise-700: #983b0e;
+}
+
+@layer base {
+  body { @apply bg-slate-100 text-slate-900 antialiased; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-braise-600); outline-offset: 2px; }
+}

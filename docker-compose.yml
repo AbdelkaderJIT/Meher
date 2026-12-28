@@ -1,0 +1,20 @@
+# Local PostgreSQL for development and tests only. Production uses DATABASE_URL.
+name: planification-chaudieres
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: chaudiere
+      POSTGRES_PASSWORD: chaudiere_local
+      POSTGRES_DB: chaudiere
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - donnees:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chaudiere -d chaudiere"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  donnees:

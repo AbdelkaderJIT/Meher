@@ -1,0 +1,82 @@
+# Planification de production : fabricant de chaudières
+
+Web app for one user, the production manager of a boiler workshop. They assign the workers; **the app calculates the dates and never chooses or changes a worker by itself.**
+
+The full specification is `docs/Prompt Claude Code - application chaudières.md`. This file keeps its rules plus the decisions taken since. If they differ, this file wins.
+
+## Working with the user
+- Talk in **simple English**. Everything visible in the app is in **French**, with the exact labels of the specification. Code comments are in English.
+- **One phase at a time.** At the end of each: run all tests, commit, say in simple words what works, how to try it and what is missing, then **wait for approval**.
+- Never say something works without having run it. Never change an expected test value to make a test pass: stop and explain.
+- Not in this version: stock, purchasing, invoicing, worker accounts, automatic choice of workers.
+
+Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Paramètres and Modèles · 4 Projets, assignment, Gantt · 5 Suivi du jour, temps perdu · 6 Charge, Qui fait quoi, Tableau de bord, alerts, preview · 7 Excel · 8 backup, Render, French guide.
+
+## Commands
+`npm run db:up` (local PostgreSQL in Docker, port 5433) · `db:deploy` (apply migrations) · `compte:creer` · `dev` · `typecheck` · `lint` · `test` (Vitest) · `build` then `test:e2e` (Playwright, port 4300, database `chaudiere_test`)
+
+## Technical rules
+- Next.js App Router, strict TypeScript, PostgreSQL, Prisma 7 with migrations, Tailwind, ExcelJS on the server (never stored on disk). Host: Render; database at another provider through `DATABASE_URL`.
+- Next.js documentation of the installed version: `node_modules/next/dist/docs/`. Read it before using an API you are not sure of.
+- Versions held back on purpose: Prisma 7 (8 has no matching stable `@prisma/client` and a new query API), TypeScript 6 and ESLint 9 (lint plugins do not support newer ones yet).
+- **Login:** every page and server action starts with `await exigerUtilisateur()`, every API route with `await refuserSiAnonyme()`. `src/proxy.ts` is only a first barrier. `tests/unit/acces.test.ts` checks this.
+- Validate all input on the server (Zod). Save related changes in one transaction.
+- **Days** are `"YYYY-MM-DD"` text in the code and `@db.Date` in the database, converted only by `src/lib/dates.ts`. "Today" is the day in Africa/Tunis.
+- No secret in Git. Confirm before any deletion. Archive projects. Deactivate workers, machines and models that are used.
+- Status is never shown by color alone. Helpful empty states and clear French messages. Usable on a tablet.
+- Example data has `exemple = true`, including validated days, so that one command can remove it.
+
+## Data rules
+- Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.
+- Real hours and temps perdu are always sums of `Saisie` lines, never typed twice. `ouvrierId` is empty for operations without a worker.
+- `heuresRestantes` is the remaining work at the end of the day `heuresRestantesAu`; later entries are subtracted from it.
+- Refuse circular dependencies and name the operations of the loop in French.
+- Métier has **"Nécessite un ouvrier"** (oui/non). "Machine seule" is "non", so heat treatment (operation 290) shows no warning.
+
+## Planning engine
+A **pure function**, separate from screens and database: data + reference date in, schedule out. It covers all active projects together. Same data, same result.
+
+1. Time is counted in working hours; closed and non-working days do not count.
+2. An operation is ready when its dependencies are finished and its project has started.
+3. It starts only when all its workers and its machine are free and available at the same moment.
+4. Duration = remaining person-hours / number of workers.
+5. A worker always finishes the current operation. It is never interrupted for another project.
+6. Then they take the ready operation of the highest-priority project among those assigned to them.
+7. A worker is never kept waiting for an urgent project.
+8. Equal priority: earliest promised delivery, then project creation order, then operation order.
+9. No start while a worker or machine is unavailable. An unavailability during an operation pauses it; it keeps its worker and machine.
+10. Project "En pause": starts nothing new, operations in progress are finished first. Its end date shows "à confirmer".
+11. "Bloquée": does not start, nor do operations that depend on it. End date "à confirmer". If it was in progress, its worker and machine become free.
+12. Finished operations keep their real dates. Only the remaining work is planned, from the reference date.
+13. No worker and a métier that needs one, **even if a machine is assigned**: "Non affectée". Reserve the machine, plan as if one worker were free, warn that the date is not reliable.
+14. The unplanned absence rate lengthens future work only: duration / (1 − rate).
+15. Every start is explained: "Attend l'opération 60", "Soudeur 1 est occupé sur P-2027-002", "Rouleuse occupée", "Ouvrier absent".
+
+**Marge:** calculated backwards from each project's end date, through the dependencies and the order of work on each worker and machine. 0 = critical.
+
+### Where planning starts (decided 28/12/2026)
+- The first working day after the last validated day (`JourValide`). If no day is validated, the earliest start date among the active projects.
+- Days are validated **in order**. If one is skipped, ask to validate it first.
+- Correcting a past day recalculates everything after it.
+- Past days not validated yet are assumed to have gone as planned, shown as **"à valider"**, and the dates are **provisional** until then.
+- A newly launched project, a new operation or a new assignment is **never planned before the day it was created** (`Projet.lanceLe`, `Operation.creeeLe`, `OperationOuvrier.affecteLe`, `Operation.machineAffecteeLe`), even when earlier days are not validated.
+
+### "Planifié" projects (decided 28/12/2026)
+- They occupy no worker or machine. Their dates are calculated as if they were launched now, alongside the active projects, and labelled **"estimation"**.
+- "Lancer" first shows the effect on the other projects. Confirming saves "Fin prévue au départ" (fixed for ever) and sets "En cours", even with a later start date.
+- No operation starts before the project's start date.
+
+### Expected results
+Tests A to I of the specification (section 9), with the totals and margins of test B. A throwaway script reproduced them all from the rules above on 28/12/2026, so the expected values are consistent with the rules.
+
+## Never mix
+- **Indisponibilité:** absence known in advance. Not temps perdu.
+- **Temps perdu:** stoppage found on the day or later, with hours and cause.
+- **Écart:** real minus planned hours on a finished operation. The planned time was wrong.
+- **Priority change:** neither temps perdu nor écart.
+
+## Excel
+- Same tabs, columns, colors and order as `docs/modele-export.xlsx`, without the "fictif" note, "Hypothèses à vérifier", the sources, "Origine du temps" and the hidden columns.
+- Values, not formulas. Real dates (dd/mm/yyyy) and numbers, frozen headers, filters, landscape fitted to the page width. Same numbers as on screen.
+- 3 "Après" and 2 "Ouvrier" columns, more only when an operation needs them.
+- Load is by **calendar week** (the example uses blocks of 5 working days from the project start; same result when the project starts on a Monday and there are no closed days).

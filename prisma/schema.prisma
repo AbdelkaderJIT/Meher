@@ -1,0 +1,387 @@
+// Calendar days are always @db.Date (no time), so a day can never shift.
+// Hours are always person-hours, stored as Decimal.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- Login
+
+model Utilisateur {
+  id             Int       @id @default(autoincrement())
+  email          String    @unique
+  motDePasseHash String
+  creeLe         DateTime  @default(now()) @db.Timestamptz(3)
+  modifieLe      DateTime  @updatedAt @db.Timestamptz(3)
+  sessions       Session[]
+}
+
+model Session {
+  id            Int         @id @default(autoincrement())
+  // SHA-256 of the cookie value: a leaked table does not give usable sessions.
+  jetonHash     String      @unique
+  utilisateurId Int
+  expireLe      DateTime    @db.Timestamptz(3)
+  creeLe        DateTime    @default(now()) @db.Timestamptz(3)
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  @@index([utilisateurId])
+}
+
+// Failed logins only; cleared after a successful one.
+model EchecConnexion {
+  id     Int      @id @default(autoincrement())
+  email  String
+  ip     String
+  creeLe DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([creeLe])
+}
+
+// ---------------------------------------------------------------- Settings
+
+model Parametres {
+  id            Int     @id @default(1) // single row, enforced by a CHECK
+  nomEntreprise String  @default("")
+  heuresParJour Decimal @default(8) @db.Decimal(4, 2)
+  joursOuvres   Int[]   @default([1, 2, 3, 4, 5]) // ISO: 1 = lundi ... 7 = dimanche
+  tauxAbsence   Decimal @default(0) @db.Decimal(5, 4) // 0.05 = 5 %
+}
+
+model Metier {
+  id                  Int                @id @default(autoincrement())
+  nom                 String             @unique
+  necessiteOuvrier    Boolean            @default(true)
+  ordre               Int                @default(0)
+  actif               Boolean            @default(true)
+  ouvriers            Ouvrier[]
+  ouvriersSecondaires OuvrierMetier[]
+  operations          Operation[]
+  modeleOperations    ModeleOperation[]
+}
+
+model CauseTempsPerdu {
+  id      Int      @id @default(autoincrement())
+  nom     String   @unique
+  ordre   Int      @default(0)
+  actif   Boolean  @default(true)
+  saisies Saisie[]
+}
+
+model Ouvrier {
+  id                  Int                @id @default(autoincrement())
+  nom                 String             @unique
+  metierId            Int
+  actif               Boolean            @default(true)
+  exemple             Boolean            @default(false)
+  metier              Metier             @relation(fields: [metierId], references: [id], onDelete: Restrict)
+  metiersSecondaires  OuvrierMetier[]
+  indisponibilites    Indisponibilite[]
+  affectations        OperationOuvrier[]
+  saisies             Saisie[]
+}
+
+model OuvrierMetier {
+  ouvrierId Int
+  metierId  Int
+  ouvrier   Ouvrier @relation(fields: [ouvrierId], references: [id], onDelete: Cascade)
+  metier    Metier  @relation(fields: [metierId], references: [id], onDelete: Restrict)
+
+  @@id([ouvrierId, metierId])
+}
+
+model Machine {
+  id               Int               @id @default(autoincrement())
+  nom              String            @unique
+  actif            Boolean           @default(true)
+  exemple          Boolean           @default(false)
+  indisponibilites Indisponibilite[]
+  operations       Operation[]
+  modeleOperations ModeleOperation[]
+}
+
+// Exactly one of ouvrierId / machineId (CHECK). Both dates are included.
+model Indisponibilite {
+  id        Int      @id @default(autoincrement())
+  ouvrierId Int?
+  machineId Int?
+  debut     DateTime @db.Date
+  fin       DateTime @db.Date
+  motif     String   @default("")
+  ouvrier   Ouvrier? @relation(fields: [ouvrierId], references: [id], onDelete: Restrict)
+  machine   Machine? @relation(fields: [machineId], references: [id], onDelete: Restrict)
+
+  @@index([ouvrierId])
+  @@index([machineId])
+}
+
+model JourFerme {
+  date  DateTime @id @db.Date
+  motif String   @default("")
+}
+
+// Days confirmed with "Valider la journée". Validated in order; the planning
+// starts on the first working day after the last one.
+model JourValide {
+  date     DateTime @id @db.Date
+  valideLe DateTime @default(now()) @db.Timestamptz(3)
+  exemple  Boolean  @default(false)
+}
+
+// ---------------------------------------------------------------- Templates
+
+model Modele {
+  id               Int                    @id @default(autoincrement())
+  nom              String                 @unique
+  actif            Boolean                @default(true)
+  exemple          Boolean                @default(false)
+  creeLe           DateTime               @default(now()) @db.Timestamptz(3)
+  caracteristiques ModeleCaracteristique[]
+  ensembles        ModeleEnsemble[]
+  operations       ModeleOperation[]
+  projets          Projet[]
+}
+
+model ModeleCaracteristique {
+  id       Int    @id @default(autoincrement())
+  modeleId Int
+  ordre    Int
+  nom      String
+  valeur   String
+  modele   Modele @relation(fields: [modeleId], references: [id], onDelete: Cascade)
+
+  @@index([modeleId])
+}
+
+model ModeleEnsemble {
+  id       Int           @id @default(autoincrement())
+  modeleId Int
+  ordre    Int
+  nom      String
+  modele   Modele        @relation(fields: [modeleId], references: [id], onDelete: Cascade)
+  pieces   ModelePiece[]
+
+  @@unique([modeleId, nom])
+}
+
+model ModelePiece {
+  id         Int               @id @default(autoincrement())
+  ensembleId Int
+  ordre      Int
+  nom        String
+  ensemble   ModeleEnsemble    @relation(fields: [ensembleId], references: [id], onDelete: Cascade)
+  operations ModeleOperation[]
+
+  @@unique([ensembleId, nom])
+}
+
+model ModeleOperation {
+  id            Int                         @id @default(autoincrement())
+  modeleId      Int
+  pieceId       Int
+  numero        Int // what the user sees: 10, 20, 30...
+  ordre         Int // position in the list, changed by drag and drop
+  nom           String
+  metierId      Int
+  heuresPrevues Decimal                     @db.Decimal(8, 2)
+  machineId     Int?
+  matiere       String                      @default("")
+  modele        Modele                      @relation(fields: [modeleId], references: [id], onDelete: Cascade)
+  piece         ModelePiece                 @relation(fields: [pieceId], references: [id], onDelete: Restrict)
+  metier        Metier                      @relation(fields: [metierId], references: [id], onDelete: Restrict)
+  machine       Machine?                    @relation(fields: [machineId], references: [id], onDelete: Restrict)
+  dependances   ModeleOperationDependance[] @relation("ModeleAttend")
+  suivantes     ModeleOperationDependance[] @relation("ModeleAttendue")
+  copies        Operation[]
+
+  @@unique([modeleId, numero])
+  @@index([pieceId])
+}
+
+model ModeleOperationDependance {
+  operationId Int
+  dependDeId  Int
+  operation   ModeleOperation @relation("ModeleAttend", fields: [operationId], references: [id], onDelete: Cascade)
+  dependDe    ModeleOperation @relation("ModeleAttendue", fields: [dependDeId], references: [id], onDelete: Cascade)
+
+  @@id([operationId, dependDeId])
+  @@index([dependDeId])
+}
+
+// ---------------------------------------------------------------- Projects
+
+enum Priorite {
+  URGENTE
+  HAUTE
+  NORMALE
+}
+
+// PLANIFIE = not launched: occupies no worker or machine, dates are estimates.
+enum StatutProjet {
+  PLANIFIE
+  EN_COURS
+  EN_PAUSE
+  LIVRE
+}
+
+enum StatutOperation {
+  A_FAIRE
+  EN_COURS
+  TERMINEE
+  BLOQUEE
+}
+
+model Projet {
+  id               Int                     @id @default(autoincrement()) // also the creation order
+  numero           String                  @unique
+  client           String                  @default("")
+  numeroCommande   String                  @default("")
+  modeleId         Int?
+  priorite         Priorite                @default(NORMALE)
+  statut           StatutProjet            @default(PLANIFIE)
+  dateDebut        DateTime                @db.Date
+  livraisonPromise DateTime?               @db.Date
+  // Both saved once, by "Lancer".
+  lanceLe          DateTime?               @db.Date
+  finPrevueDepart  DateTime?               @db.Date
+  livreLe          DateTime?               @db.Date
+  archiveLe        DateTime?               @db.Timestamptz(3)
+  remarques        String                  @default("")
+  exemple          Boolean                 @default(false)
+  creeLe           DateTime                @default(now()) @db.Timestamptz(3)
+  modele           Modele?                 @relation(fields: [modeleId], references: [id], onDelete: Restrict)
+  caracteristiques ProjetCaracteristique[]
+  ensembles        Ensemble[]
+  operations       Operation[]
+  priorites        ChangementPriorite[]
+}
+
+model ChangementPriorite {
+  id       Int      @id @default(autoincrement())
+  projetId Int
+  ancienne Priorite
+  nouvelle Priorite
+  creeLe   DateTime @default(now()) @db.Timestamptz(3)
+  projet   Projet   @relation(fields: [projetId], references: [id], onDelete: Cascade)
+
+  @@index([projetId])
+}
+
+model ProjetCaracteristique {
+  id       Int    @id @default(autoincrement())
+  projetId Int
+  ordre    Int
+  nom      String
+  valeur   String
+  projet   Projet @relation(fields: [projetId], references: [id], onDelete: Cascade)
+
+  @@index([projetId])
+}
+
+model Ensemble {
+  id       Int     @id @default(autoincrement())
+  projetId Int
+  ordre    Int
+  nom      String
+  projet   Projet  @relation(fields: [projetId], references: [id], onDelete: Cascade)
+  pieces   Piece[]
+
+  @@unique([projetId, nom])
+}
+
+model Piece {
+  id         Int         @id @default(autoincrement())
+  ensembleId Int
+  ordre      Int
+  nom        String
+  ensemble   Ensemble    @relation(fields: [ensembleId], references: [id], onDelete: Cascade)
+  operations Operation[]
+
+  @@unique([ensembleId, nom])
+}
+
+model Operation {
+  id                 Int                    @id @default(autoincrement())
+  projetId           Int
+  pieceId            Int
+  modeleOperationId  Int? // source, used to compare standard and real times
+  numero             Int
+  ordre              Int
+  nom                String
+  metierId           Int
+  heuresPrevues      Decimal                @db.Decimal(8, 2)
+  statut             StatutOperation        @default(A_FAIRE)
+  // Remaining person-hours as typed at the end of a given day. Entries after
+  // that day are subtracted, so correcting a past day stays coherent.
+  heuresRestantes    Decimal?               @db.Decimal(8, 2)
+  heuresRestantesAu  DateTime?              @db.Date
+  debutReel          DateTime?              @db.Date
+  finReelle          DateTime?              @db.Date
+  machineId          Int?
+  // The planning never places work before the day it was created or assigned.
+  creeeLe            DateTime               @db.Date
+  machineAffecteeLe  DateTime?              @db.Date
+  numeroPlan         String                 @default("")
+  matiere            String                 @default("")
+  remarques          String                 @default("")
+  projet             Projet                 @relation(fields: [projetId], references: [id], onDelete: Cascade)
+  piece              Piece                  @relation(fields: [pieceId], references: [id], onDelete: Restrict)
+  metier             Metier                 @relation(fields: [metierId], references: [id], onDelete: Restrict)
+  machine            Machine?               @relation(fields: [machineId], references: [id], onDelete: Restrict)
+  modeleOperation    ModeleOperation?       @relation(fields: [modeleOperationId], references: [id], onDelete: SetNull)
+  dependances        OperationDependance[]  @relation("Attend")
+  suivantes          OperationDependance[]  @relation("Attendue")
+  ouvriers           OperationOuvrier[]
+  saisies            Saisie[]
+
+  @@unique([projetId, numero])
+  @@index([pieceId])
+  @@index([machineId])
+}
+
+model OperationDependance {
+  operationId Int
+  dependDeId  Int
+  operation   Operation @relation("Attend", fields: [operationId], references: [id], onDelete: Cascade)
+  dependDe    Operation @relation("Attendue", fields: [dependDeId], references: [id], onDelete: Cascade)
+
+  @@id([operationId, dependDeId])
+  @@index([dependDeId])
+}
+
+model OperationOuvrier {
+  operationId Int
+  ouvrierId   Int
+  ordre       Int       @default(0)
+  affecteLe   DateTime  @db.Date
+  operation   Operation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  ouvrier     Ouvrier   @relation(fields: [ouvrierId], references: [id], onDelete: Restrict)
+
+  @@id([operationId, ouvrierId])
+  @@index([ouvrierId])
+}
+
+// One line of the daily tracking. Real hours and temps perdu are always sums of
+// these lines. ouvrierId is empty for heat treatment, drying, delivery...
+model Saisie {
+  id                Int              @id @default(autoincrement())
+  date              DateTime         @db.Date
+  operationId       Int
+  ouvrierId         Int?
+  heuresTravaillees Decimal          @default(0) @db.Decimal(6, 2)
+  heuresPerdues     Decimal          @default(0) @db.Decimal(6, 2)
+  causeId           Int?
+  remarque          String           @default("")
+  operation         Operation        @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  ouvrier           Ouvrier?         @relation(fields: [ouvrierId], references: [id], onDelete: Restrict)
+  cause             CauseTempsPerdu? @relation(fields: [causeId], references: [id], onDelete: Restrict)
+
+  @@index([date])
+  @@index([operationId])
+  @@index([ouvrierId, date])
+}
