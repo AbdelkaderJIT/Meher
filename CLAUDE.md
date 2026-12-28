@@ -31,7 +31,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - Use `Formulaire` and `BoutonAction` (`src/components/formulaire.tsx`): they keep typed values after an error and confirm deletions. `<form action>` would empty the fields.
 - Selects offer active items **plus the current value**, so editing never changes it silently.
 - Operations are shown strictly by `ordre` (a piece can come back later in the list). Moving changes `ordre`, never `numero`.
-- Still to do: "temps réel moyen" per model operation with its update button (phase 5 or later, needs finished projects).
+- "Temps réel moyen" per model operation: finished operations of **delivered** projects only; the standard time changes only when the user clicks "Utiliser".
 
 ## Projects (phase 4)
 - `gestion/projets.ts` (rules), `gestion/planning.ts` (database → engine, nothing stored), `gestion/vue.ts`. Pages under `src/app/(app)/projets/`.
@@ -39,8 +39,17 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - Lancer, priority and pause go through `apercu` (effect on the end dates) and are confirmed. Phase 6 only adds other changes to it.
 - Gantt grid: `src/lib/gantt.ts`. Drag to reorder uses pointer events (`PoigneeGlisser`): HTML drag and drop does not work by touch.
 - Only unplanned or delivered projects can be archived. Delivery needs every operation finished.
-- Operations are started and finished in phase 5 (Suivi du jour). Until then only block and unblock.
+- Operations are started and finished in "Suivi du jour" only.
 - The example project has fixed dates and five validated days (04–08/01/2027): while it is loaded, **all** projects are planned from 11/01/2027.
+
+## Daily tracking (phase 5)
+- `src/lib/journee.ts` (what a day proposes, pure), `gestion/journee.ts` (read and save a day). Page `src/app/(app)/suivi/`.
+- One save for "Valider la journée" and for correcting a validated day: it replaces the day's `Saisie` lines and recalculates status, real dates and remaining hours of the operations concerned. A validated day is read from `Saisie`, not from the planning.
+- Only the first day not validated can be validated, never a future one. Delivered and archived projects are never changed.
+- Proposed hours are the planned ones, capped at the work left. An operation nobody is assigned to proposes **0 h** until a worker is picked.
+- Lost hours need a cause, do not start an operation and do not reduce its remaining work. Hours used up without "Terminée" require the remaining hours.
+- A day validated while only the example project is launched is marked `exemple`.
+- `DATE_SIMULEE` in `.env` (YYYY-MM-DD) replaces today, **only** to try the example or in tests; a banner shows it. Browser tests use 2027-01-13.
 
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.

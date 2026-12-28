@@ -23,7 +23,8 @@ export default async function LayoutProjet({ children, params }: { children: Rea
       </header>
       {resultat?.provisoire && joursAValider.length > 0 && (
         <p className="mb-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm">
-          Dates provisoires : {joursAValider.length} jour{joursAValider.length > 1 ? "s" : ""} passé{joursAValider.length > 1 ? "s" : ""} à valider depuis le {formatJour(joursAValider[0]!)}. La validation est facultative.
+          Dates provisoires : {joursAValider.length} jour{joursAValider.length > 1 ? "s" : ""} passé{joursAValider.length > 1 ? "s" : ""} à valider depuis le {formatJour(joursAValider[0]!)}. La validation est facultative.{" "}
+          <Link href="/suivi" className="font-medium underline underline-offset-4">Ouvrir le suivi du jour</Link>
         </p>
       )}
       {resultat?.nonFiable && (

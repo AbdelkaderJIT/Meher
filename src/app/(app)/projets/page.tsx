@@ -94,7 +94,7 @@ export default async function PageProjets({ searchParams }: { searchParams: Rech
                     <td className="px-2 py-2 tabular-nums">
                       {r?.aConfirmer ? "à confirmer" : r?.fin ? formatJour(r.fin) : "—"}
                       {r?.estimation && <span className="block text-xs text-slate-600">estimation</span>}
-                      {r?.provisoire && <span className="block text-xs text-slate-600">provisoire</span>}
+                      {r?.provisoire && !r.aConfirmer && <span className="block text-xs text-slate-600">provisoire</span>}
                       {r?.nonFiable && <span className="block text-xs text-amber-800">⚠ date non fiable</span>}
                     </td>
                     <td className="px-2 py-2 tabular-nums">{promise ? formatJour(promise) : "—"}</td>

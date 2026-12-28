@@ -29,6 +29,17 @@ export type EtatJournee =
   | "NON_OUVRE"
   | "HORS_SUIVI"; // before the tracking starts
 
+/** The day to open first: the next one to validate, else today or the last working day. */
+export async function jourParDefaut(base: PrismaClient, aujourdhui: Jour): Promise<Jour> {
+  const { donnees, planning } = await calculer(base, aujourdhui);
+  const actif = donnees.projets.some((p) => lancee(p.statut));
+  if (actif && planning.debutPlanification <= aujourdhui) return planning.debutPlanification;
+  const calendrier = creerCalendrier(donnees);
+  let j = aujourdhui;
+  while (!calendrier.estOuvre(j)) j = veille(j);
+  return j;
+}
+
 export async function lire(base: PrismaClient, date: Jour, aujourdhui: Jour) {
   const jourBase = versBase(date);
   const [{ donnees, planning }, validation, operations, ouvriers, causes] = await Promise.all([
@@ -217,7 +228,8 @@ export async function enregistrer(base: PrismaClient, date: Jour, saisie: Saisie
       }
 
       await tx.saisie.deleteMany({ where: { date: jourBase, operationId: { in: ids } } });
-      await tx.saisie.createMany({ data: lignes.map((l) => ({ ...l, date: jourBase })) });
+      // A cause only goes with lost hours (the database requires it).
+      await tx.saisie.createMany({ data: lignes.map((l) => ({ ...l, causeId: l.heuresPerdues > 0 ? l.causeId : null, date: jourBase })) });
 
       const toutes = await tx.saisie.findMany({ where: { operationId: { in: ids } } });
       const reglages = new Map(saisie.operations.map((o) => [o.operationId, o]));

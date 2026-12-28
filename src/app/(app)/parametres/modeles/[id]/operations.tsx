@@ -4,7 +4,7 @@ import { BoutonAction, Formulaire } from "@/components/formulaire";
 import { PoigneeGlisser } from "@/components/poignee-glisser";
 import { carte, champ, etiquette } from "@/components/styles";
 import { formatNombre } from "@/lib/formats";
-import { deplacerOperation, enregistrerOperation, placerOperation, supprimerOperation } from "../actions";
+import { actualiserTemps, deplacerOperation, enregistrerOperation, placerOperation, supprimerOperation } from "../actions";
 
 interface Choix {
   id: number;
@@ -22,6 +22,8 @@ interface Ligne {
   apres: number[];
   machineId: number | null;
   matiere: string;
+  /** Average real hours on delivered projects. */
+  reel: { heures: number; projets: number } | null;
 }
 interface Props {
   modeleId: number;
@@ -112,7 +114,24 @@ export function Operations({ modeleId, operations, metiers, machines }: Props) {
                         </td>
                         <td className="px-1.5 py-1.5 xl:px-2 xl:min-w-56">{o.nom}</td>
                         <td className="px-1.5 py-1.5 xl:px-2">{nom(metiers, o.metierId)}</td>
-                        <td className="px-1.5 py-1.5 xl:px-2 tabular-nums">{formatNombre(o.heuresPrevues)}</td>
+                        <td className="px-1.5 py-1.5 xl:px-2 tabular-nums">
+                          {formatNombre(o.heuresPrevues)}
+                          {o.reel && (
+                            <span className="block w-14 text-xs leading-tight text-slate-600">
+                              réel moyen : {formatNombre(o.reel.heures)} ({o.reel.projets} projet{o.reel.projets > 1 ? "s" : ""})
+                            </span>
+                          )}
+                          {o.reel && o.reel.heures !== o.heuresPrevues && (
+                            <BoutonAction
+                              className="mt-1 rounded-md border border-slate-400 bg-white px-1 py-0.5 text-xs hover:bg-slate-100 disabled:opacity-40"
+                              libelle={`Mettre à jour le temps de l’opération ${o.numero}`}
+                              confirmation={`Remplacer ${formatNombre(o.heuresPrevues)} h par ${formatNombre(o.reel.heures)} h pour l’opération ${o.numero} ?`}
+                              action={actualiserTemps.bind(null, o.id)}
+                            >
+                              Utiliser
+                            </BoutonAction>
+                          )}
+                        </td>
                         <td className="px-1.5 py-1.5 xl:px-2 tabular-nums">{o.apres.join(", ")}</td>
                         <td className="px-1.5 py-1.5 xl:px-2">{nom(machines, o.machineId)}</td>
                         <td className="px-1.5 py-1.5 xl:px-2">{o.matiere}</td>

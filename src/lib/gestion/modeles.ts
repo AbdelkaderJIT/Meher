@@ -11,6 +11,23 @@ export type SaisieOperation = z.output<typeof S.Operation>;
 
 const PAR_ORDRE = [{ ordre: "asc" as const }, { id: "asc" as const }];
 
+/** Average real person-hours of each model operation, on delivered projects. */
+async function tempsReels(base: Base | Tx, modeleOperationIds: number[]) {
+  const faites = await base.operation.findMany({
+    where: { modeleOperationId: { in: modeleOperationIds }, statut: "TERMINEE", projet: { statut: "LIVRE" } },
+    select: { modeleOperationId: true, saisies: { select: { heuresTravaillees: true } } },
+  });
+  const durees = new Map<number, number[]>();
+  for (const { modeleOperationId, saisies } of faites) {
+    const heures = saisies.reduce((total, s) => total + Number(s.heuresTravaillees), 0);
+    // Finished without any hour recorded says nothing about its duration.
+    if (heures > 0) durees.set(modeleOperationId!, [...(durees.get(modeleOperationId!) ?? []), heures]);
+  }
+  return new Map(
+    [...durees].map(([id, d]) => [id, { heures: Math.round((d.reduce((a, b) => a + b, 0) / d.length) * 100) / 100, projets: d.length }]),
+  );
+}
+
 export async function lire(base: Base, id: number) {
   const modele = await base.modele.findUnique({
     where: { id },
@@ -24,6 +41,7 @@ export async function lire(base: Base, id: number) {
     },
   });
   if (!modele) return null;
+  const reels = await tempsReels(base, modele.operations.map((o) => o.id));
   return {
     id: modele.id,
     nom: modele.nom,
@@ -41,6 +59,7 @@ export async function lire(base: Base, id: number) {
       apres: o.dependances.map((d) => d.dependDe.numero).sort((a, b) => a - b),
       machineId: o.machineId,
       matiere: o.matiere,
+      reel: reels.get(o.id) ?? null,
     })),
   };
 }
@@ -132,6 +151,15 @@ export async function supprimerOperation(base: Base, id: number) {
   await base.$transaction(async (tx) => {
     const { modeleId } = await tx.modeleOperation.delete({ where: { id } });
     await retirerGroupesVides(tx, modeleId);
+  });
+}
+
+/** Takes the average real time as the new standard time: only when the user asks. */
+export async function actualiserTemps(base: Base, operationId: number) {
+  await base.$transaction(async (tx) => {
+    const reel = (await tempsReels(tx, [operationId])).get(operationId);
+    if (!reel) throw new ErreurMetier("Aucun temps réel n’est encore connu pour cette opération.");
+    await tx.modeleOperation.update({ where: { id: operationId }, data: { heuresPrevues: reel.heures } });
   });
 }
 

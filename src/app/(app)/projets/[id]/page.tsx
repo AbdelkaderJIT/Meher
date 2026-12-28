@@ -22,7 +22,8 @@ export default async function PageFiche({ params }: { params: Promise<{ id: stri
   const heures = (n: number) => `${formatNombre(n)} h`;
   const jour = (j: string | null) => (j ? formatJour(j) : "—");
   const fin = resultat?.aConfirmer ? "à confirmer" : jour(resultat?.fin ?? null);
-  const mention = resultat?.estimation ? " (estimation)" : resultat?.provisoire ? " (provisoire)" : "";
+  // A date still to confirm cannot also be provisional.
+  const mention = resultat?.estimation ? " (estimation)" : resultat?.provisoire && !resultat.aConfirmer ? " (provisoire)" : "";
 
   const resultats: [string, string][] = [
     ["Fin prévue au départ", projet.finPrevueDepart ? formatJour(projet.finPrevueDepart) : projet.statut === "PLANIFIE" ? "Fixée au lancement" : "à confirmer"],

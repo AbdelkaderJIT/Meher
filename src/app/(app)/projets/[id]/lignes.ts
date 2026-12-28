@@ -13,6 +13,8 @@ export function lignesOperations({ projet, resultat }: VueProjet) {
     const marge = !p || p.marge === null ? "—" : p.marge === 0 ? "0 h (critique)" : `${formatNombre(Math.round(p.marge * 100) / 100)} h`;
     return {
       ...o,
+      reelles: formatNombre(Math.round(saisies.reduce((t, s) => t + s.heuresTravaillees, 0) * 100) / 100),
+      perdues: formatNombre(Math.round(saisies.reduce((t, s) => t + s.heuresPerdues, 0) * 100) / 100),
       debut: p?.debut ? formatJour(p.debut) : termine ? "—" : "à confirmer",
       fin: p?.fin ? formatJour(p.fin) : termine ? "—" : "à confirmer",
       marge,

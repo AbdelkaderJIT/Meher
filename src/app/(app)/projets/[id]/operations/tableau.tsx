@@ -35,6 +35,9 @@ export interface LigneOperation {
   debut: string;
   fin: string;
   marge: string;
+  /** Sums of the daily tracking. */
+  reelles: string;
+  perdues: string;
   raisons: string[];
   nonAffectee: boolean;
 }
@@ -241,7 +244,7 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
                         <td colSpan={8} className="px-3 py-2">
                           <p className="font-medium">Pourquoi à ce moment : {o.raisons.length ? o.raisons.join(" · ") : "—"}</p>
                           <p className="text-slate-700">
-                            Marge : {o.marge}
+                            Marge : {o.marge} · Heures réelles : {o.reelles} h · Temps perdu : {o.perdues} h
                             {o.matiere && ` · Matière : ${o.matiere}`}
                             {o.numeroPlan && ` · Plan : ${o.numeroPlan}`}
                             {o.remarques && ` · ${o.remarques}`}

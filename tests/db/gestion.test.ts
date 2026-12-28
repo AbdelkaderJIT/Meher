@@ -162,3 +162,22 @@ describe("example data", () => {
     expect((await total())[0]).toBe(12);
   });
 });
+
+describe("learning from real times", () => {
+  it("averages delivered projects only, and updates the standard time on request", async () => {
+    await exemple.charger(base);
+    const modele = await base.modele.findFirstOrThrow({ where: { exemple: true } });
+    const trente = async () => (await modeles.lire(base, modele.id))!.operations.find((o) => o.numero === 30)!;
+    expect((await trente()).reel).toBeNull(); // the project is not delivered yet
+
+    await base.projet.updateMany({ data: { statut: "LIVRE" } });
+    expect((await trente()).reel).toEqual({ heures: 9, projets: 1 });
+    expect((await trente()).heuresPrevues).toBe(8); // never by itself
+
+    await modeles.actualiserTemps(base, (await trente()).id);
+    expect((await trente()).heuresPrevues).toBe(9);
+    expect(Number((await base.operation.findFirstOrThrow({ where: { numero: 30 } })).heuresPrevues)).toBe(8);
+    const jamaisFaite = (await modeles.lire(base, modele.id))!.operations.find((o) => o.numero === 450)!;
+    await expect(modeles.actualiserTemps(base, jamaisFaite.id)).rejects.toThrow("Aucun temps réel");
+  });
+});

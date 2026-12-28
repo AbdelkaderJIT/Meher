@@ -66,3 +66,8 @@ export async function placerOperation(id: number, cible: number) {
   await exigerUtilisateur();
   return executer(() => modeles.placerOperation(db(), S.Id.parse(id), S.Id.parse(cible)));
 }
+
+export async function actualiserTemps(id: number) {
+  await exigerUtilisateur();
+  return executer(() => modeles.actualiserTemps(db(), S.Id.parse(id)));
+}

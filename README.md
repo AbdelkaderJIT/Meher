@@ -18,6 +18,8 @@ npm run exemple:supprimer-projet   removes only the example project and its vali
 npm run dev                 opens the app on http://localhost:3000
 ```
 
+To try "Suivi du jour" on the example (tracked in January 2027), add `DATE_SIMULEE="2027-01-13"` to `.env`, restart `npm run dev`, and remove the line afterwards.
+
 ## Checks
 
 ```

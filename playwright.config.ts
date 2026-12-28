@@ -21,7 +21,8 @@ export default defineConfig({
   webServer: {
     command: "npx next start -H localhost -p 4300",
     url: "http://localhost:4300/connexion",
-    env: { DATABASE_URL: url },
+    // The example is tracked in January 2027: the tests pretend it is Wednesday the 13th.
+    env: { DATABASE_URL: url, DATE_SIMULEE: "2027-01-13" },
     reuseExistingServer: false,
   },
 });

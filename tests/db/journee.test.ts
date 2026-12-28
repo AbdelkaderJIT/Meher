@@ -196,6 +196,13 @@ describe("correcting a validated day", () => {
     expect((await fin())[0]).toBe(272);
   });
 
+  it("forgets the cause once no hour is lost", async () => {
+    const [op60, maladie] = [await operation(60), await cause("Maladie")];
+    await valider(LUNDI, (s) => Object.assign(ligneDe(s, op60.id), { heuresPerdues: 1, causeId: maladie }));
+    await valider(LUNDI, (s) => (ligneDe(s, op60.id).heuresPerdues = 0));
+    expect((await base.saisie.findFirstOrThrow({ where: { operationId: op60.id } })).causeId).toBeNull();
+  });
+
   it("can reopen an operation finished that day", async () => {
     await valider(LUNDI);
     const op50 = await operation(50);

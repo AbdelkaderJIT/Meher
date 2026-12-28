@@ -18,11 +18,13 @@ interface Props {
   annuler?: () => void;
   apresSucces?: () => void;
   className?: string;
+  /** For long forms: classes of the button row, which then also shows the message. */
+  barre?: string;
   children: React.ReactNode;
 }
 
 // Not <form action={…}>: React would empty the fields even after an error.
-export function Formulaire({ titre, action, envoyer = "Enregistrer", vider, annuler, apresSucces, className = "flex flex-wrap items-end gap-3", children }: Props) {
+export function Formulaire({ titre, action, envoyer = "Enregistrer", vider, annuler, apresSucces, className = "flex flex-wrap items-end gap-3", barre, children }: Props) {
   const [etat, setEtat] = useState<Resultat>({});
   const [enCours, demarrer] = useTransition();
   return (
@@ -45,11 +47,12 @@ export function Formulaire({ titre, action, envoyer = "Enregistrer", vider, annu
       }}
     >
       {children}
-      <div className="flex gap-2">
+      <div className={barre ?? "flex gap-2"}>
         <button disabled={enCours} className={boutonPrincipal}>{envoyer}</button>
         {annuler && <button type="button" onClick={annuler} className={bouton}>Annuler</button>}
+        {barre && <Message etat={etat} />}
       </div>
-      <Message etat={etat} />
+      {!barre && <Message etat={etat} />}
     </form>
   );
 }
