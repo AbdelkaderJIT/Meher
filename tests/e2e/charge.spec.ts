@@ -67,6 +67,14 @@ test("charge par semaine, pour tous les projets ou un seul", async ({ page }, in
   // By default, from the current week.
   await expect(tableau(page, "Tableau de charge").getByRole("columnheader", { name: "Semaine du 11/01/2027" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Semaine du 04/01/2027" })).toHaveCount(0);
+  // A chosen project opens on its first week, without touching the date.
+  await page.getByLabel("Projet").selectOption({ label: "P-2027-001" });
+  await page.getByRole("button", { name: "Afficher" }).click();
+  await expect(tableau(page, "Tableau de charge").getByRole("columnheader", { name: "Semaine du 04/01/2027" })).toBeVisible();
+  await page.getByLabel("Projet").selectOption({ label: "Tous les projets" });
+  await page.getByRole("button", { name: "Afficher" }).click();
+  await expect(page.getByRole("columnheader", { name: "Semaine du 04/01/2027" })).toHaveCount(0);
+
   await page.getByLabel("À partir du").fill("2027-01-04");
   await page.getByRole("button", { name: "Afficher" }).click();
   await expect(rang(page, "Tableau de charge", "Soudeur 1").getByRole("cell").nth(2)).toHaveText("23 h58 % de 40 h");

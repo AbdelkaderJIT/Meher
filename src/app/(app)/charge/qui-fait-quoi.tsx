@@ -14,7 +14,7 @@ export function QuiFaitQuoi({ tableau, court }: { tableau: ReturnType<typeof qui
                 <span title={formatJourLong(j.date)}>
                   {formatJourLong(j.date).split(" ")[0]} {formatJour(j.date).slice(0, 5)}
                 </span>
-                {j.ferme && <span className="block text-xs font-normal">Fermé : {j.ferme}</span>}
+                {j.ferme !== null && <span className="block text-xs font-normal">{j.ferme ? `Fermé : ${j.ferme}` : "Fermé"}</span>}
               </th>
             ))}
           </tr>
@@ -27,7 +27,7 @@ export function QuiFaitQuoi({ tableau, court }: { tableau: ReturnType<typeof qui
                 <span className="block text-xs font-normal text-slate-600">{l.metier}</span>
               </th>
               {l.jours.map((j, i) => (
-                <td key={j.date} className={`px-2 py-1.5 ${tableau.jours[i]!.ferme || j.absence ? "bg-slate-100" : ""}`}>
+                <td key={j.date} className={`px-2 py-1.5 ${tableau.jours[i]!.ferme !== null || j.absence ? "bg-slate-100" : ""}`}>
                   {j.absence && <p className="font-medium text-slate-700">Absent : {j.absence}</p>}
                   {j.travaux.map((t) => (
                     <p key={t.operationId} className="mb-1">

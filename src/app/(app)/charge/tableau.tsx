@@ -7,13 +7,13 @@ const teinte = (pourcent: number) => (pourcent > 100 ? "bg-red-200 font-semibold
 
 function Case({ heures, disponibles }: LigneCharge["semaines"][number]) {
   const pourcent = disponibles ? Math.round((heures * 100) / disponibles) : null;
-  if (heures === 0) return <td className="px-2 py-1.5 text-slate-500">{disponibles === 0 ? "absent" : "—"}</td>;
+  if (heures === 0) return <td className="px-2 py-1.5 text-slate-500">{disponibles === 0 ? "0 h disponible" : "—"}</td>;
   return (
     <td className={`px-2 py-1.5 ${pourcent === null ? "" : teinte(pourcent)}`}>
       {formatNombre(heures)} h
       {disponibles !== null && (
         <span className="block whitespace-nowrap text-xs">
-          {pourcent === null ? "absent" : `${pourcent > 100 ? "⚠ " : ""}${pourcent} % de ${formatNombre(disponibles)} h`}
+          {pourcent === null ? "0 h disponible" : `${pourcent > 100 ? "⚠ " : ""}${pourcent} % de ${formatNombre(disponibles)} h`}
         </span>
       )}
     </td>

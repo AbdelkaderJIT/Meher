@@ -39,14 +39,18 @@ export function alertes({ donnees, planning, metiersOuvriers, metiersOperations 
   };
   const nomDe = (id: number) => ouvriers.get(id)!.nom;
 
-  /** An absent working day between the planned start and end, or a start delayed by an absence. */
+  const { aujourdhui } = donnees;
+  // Unvalidated past days are assumed to have gone as planned: nothing to warn about there.
+  const depart = planning.debutPlanification > aujourdhui ? planning.debutPlanification : aujourdhui;
+
+  /** A coming absent working day during the operation, or a start still ahead that an absence delays. */
   function gene(planifiee: OperationPlanifiee, ouvrierId: number): boolean {
     const { nom, indisponibilites } = ouvriers.get(ouvrierId)!;
-    if (planifiee.raisons.some((r) => r.type === "OUVRIER_ABSENT" && r.nom === nom)) return true;
     const premier = planifiee.troncons[0]?.jour;
     if (!premier) return false;
+    if (premier >= aujourdhui && planifiee.raisons.some((r) => r.type === "OUVRIER_ABSENT" && r.nom === nom)) return true;
     const absences = indisponibilites.map((i) => ({ ...i, motif: "" }));
-    return periode(premier, planifiee.troncons.at(-1)!.jour).some((j) => calendrier.estOuvre(j) && absent(absences, j));
+    return periode(premier > aujourdhui ? premier : aujourdhui, planifiee.troncons.at(-1)!.jour).some((j) => calendrier.estOuvre(j) && absent(absences, j));
   }
 
   for (const projet of lances) {
@@ -80,7 +84,7 @@ export function alertes({ donnees, planning, metiersOuvriers, metiersOperations 
 
     for (const o of restantes) {
       const p = planifiees.get(o.id)!;
-      if (o.ouvriers.length < 2 || !p.pretDepuis || !p.debut) continue;
+      if (o.ouvriers.length < 2 || !p.pretDepuis || !p.debut || p.debut < aujourdhui) continue;
       if (!p.raisons.some((r) => r.type === "OUVRIER_OCCUPE" || r.type === "OUVRIER_ABSENT")) continue;
       const attente = calendrier.ecart(p.pretDepuis, p.debut);
       if (attente > 2) {
@@ -94,8 +98,14 @@ export function alertes({ donnees, planning, metiersOuvriers, metiersOperations 
   }
 
   // Overload: what each worker still has to do for the projects due by a date,
-  // against the hours available from the start of the planning to that date.
-  const dus = lances.filter((p) => p.livraisonPromise !== null && p.livraisonPromise >= planning.debutPlanification);
+  // against the hours available from today to that date.
+  const dus = lances.filter((p) => p.livraisonPromise !== null && p.livraisonPromise >= depart);
+  /** Work planned before today on days not validated yet: assumed done. */
+  const passe = (operationId: number) =>
+    planning.projets
+      .flatMap((p) => p.operations)
+      .find((o) => o.operationId === operationId)!
+      .troncons.reduce((t, x) => (x.jour < depart ? t + x.fin - x.debut : t), 0);
   const dates = [...new Set(dus.map((p) => p.livraisonPromise!))].sort();
   for (const ouvrier of donnees.ouvriers) {
     const absences = ouvrier.indisponibilites.map((i) => ({ ...i, motif: "" }));
@@ -105,11 +115,11 @@ export function alertes({ donnees, planning, metiersOuvriers, metiersOperations 
       for (const projet of lances) {
         if (!projet.livraisonPromise || projet.livraisonPromise > date) continue;
         const siennes = projet.operations.filter((o) => o.statut !== "TERMINEE" && o.ouvriers.some((w) => w.id === ouvrier.id));
-        const heures = siennes.reduce((t, o) => t + o.heuresRestantes / o.ouvriers.length / (1 - donnees.tauxAbsence), 0);
+        const heures = siennes.reduce((t, o) => t + Math.max(0, o.heuresRestantes / o.ouvriers.length / (1 - donnees.tauxAbsence) - passe(o.id)), 0);
         if (heures > 0) projets.push(projet.numero);
         travail += heures;
       }
-      const disponibles = heuresDisponibles(calendrier, absences, periode(planning.debutPlanification, date), donnees.heuresParJour);
+      const disponibles = heuresDisponibles(calendrier, absences, periode(depart, date), donnees.heuresParJour);
       if (travail > disponibles + 0.005) {
         trouvees.push({
           type: "SURCHARGE",

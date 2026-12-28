@@ -36,7 +36,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 ## Projects (phase 4)
 - `gestion/projets.ts` (rules), `gestion/planning.ts` (database → engine, nothing stored), `gestion/vue.ts`. Pages under `src/app/(app)/projets/`.
 - Changing an operation keeps the assignment day of the workers and machine that stay: the planning never goes back before that day.
-- Lancer, priority and pause go through `apercu` (effect on the end dates) and are confirmed. Phase 6 only adds other changes to it.
+- Lancer, priority and pause go through `apercu` (effect on the end dates) and are confirmed.
 - Gantt grid: `src/lib/gantt.ts`. Drag to reorder uses pointer events (`PoigneeGlisser`): HTML drag and drop does not work by touch.
 - Only unplanned or delivered projects can be archived. Delivery needs every operation finished.
 - Operations are started and finished in "Suivi du jour" only.
@@ -56,7 +56,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - Weeks are keyed by their Monday. Available hours = working days minus closed days and leave; the absence rate is already in the planned hours.
 - A team keeps each worker busy for the whole duration; a machine is counted once. Métier totals use the main métier; work nobody is assigned to is shown apart.
 - "All projects" leaves out estimations of Planifié projects; a selected project shows them, labelled. Archived projects keep their past hours.
-- `src/lib/alertes.ts` (pure): launched projects only, never blocking. "Surcharge" compares each worker's remaining work for projects due by a date with the hours from the start of the planning to that date. "Équipe" uses `pretDepuis` from the engine (ready day, not moved by validated days).
+- `src/lib/alertes.ts` (pure): launched projects only, never blocking. They never warn about the past. "Surcharge" compares each worker's remaining work for projects due by a date (planned work on unvalidated past days counted as done) with the hours from today to that date. "Équipe" uses `pretDepuis` from the engine (ready day, not moved by validated days).
 
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.

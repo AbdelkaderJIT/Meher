@@ -203,7 +203,7 @@ export function quiFaitQuoi(activite: Activite, { jours, projetId }: { jours: Jo
   const parId = new Map(operations.map((o) => [o.operationId, o]));
   const numeros = new Map(activite.projets.map((p) => [p.id, p.numero]));
   const { ouvriers } = occupations(operations);
-  const fermes = new Map(activite.joursFermes.map((f) => [f.date, f.motif || "Atelier fermé"]));
+  const fermes = new Map(activite.joursFermes.map((f) => [f.date, f.motif]));
   const voulus = new Set(jours);
   const retenues = ouvriers.filter((o) => voulus.has(o.jour));
 

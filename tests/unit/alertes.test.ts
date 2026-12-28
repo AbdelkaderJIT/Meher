@@ -84,6 +84,25 @@ describe("alerts", () => {
     expect(de(calculer([apres]), "EQUIPE")).toEqual([]);
   });
 
+  it("counts the overload from today when past days are not validated", () => {
+    // Nothing validated since 04/01; on 01/02 a new project asks 60 h in a 40 h week.
+    const ancien = projet(1, [op(10, 40, S1)], { livraisonPromise: "2027-01-08" });
+    const nouveau = projet(2, [op(10, 60, { ...S1, creeeLe: "2027-02-01", affecteLe: "2027-02-01" })], { livraisonPromise: "2027-02-05", lanceLe: "2027-02-01" });
+    expect(de(calculer([ancien, nouveau], { aujourdhui: "2027-02-01" }), "SURCHARGE")).toEqual([
+      "Soudeur 1 est surchargé : 60 h à faire avant le 05/02/2027 (P-2), 40 h disponibles.",
+    ]);
+    // Past days are assumed to have gone as planned: half of this is done.
+    const long = projet(1, [op(10, 80, S1)], { livraisonPromise: "2027-01-15" });
+    expect(de(calculer([long], { aujourdhui: "2027-01-11" }), "SURCHARGE")).toEqual([]);
+  });
+
+  it("does not warn about the past", () => {
+    const absence = { "Soudeur 1": [{ debut: "2027-01-05", fin: "2027-01-05" }] };
+    expect(de(calculer([projet(1, [op(10, 24, S1)])], { absences: absence, aujourdhui: "2027-01-12" }), "INDISPONIBLE")).toEqual([]);
+    const equipe = projet(1, [op(10, 24, S1), op(20, 4, { ouvriers: ["Soudeur 1", "Soudeur 2"] })]);
+    expect(de(calculer([equipe], { aujourdhui: "2027-01-20" }), "EQUIPE")).toEqual([]);
+  });
+
   it("only speaks about launched projects", () => {
     const planifie = projet(1, [op(10, 80)], { statut: "PLANIFIE", livraisonPromise: "2027-01-08", lanceLe: null });
     expect(calculer([planifie])).toEqual([]);

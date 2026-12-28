@@ -13,7 +13,7 @@ import { Tableau } from "./tableau";
 
 export const metadata: Metadata = { title: "Charge" };
 
-type Recherche = Promise<{ vue?: string; projet?: string; depuis?: string; periode?: string; date?: string }>;
+type Recherche = Promise<{ vue?: string; projet?: string; depuis?: string; periode?: string; date?: string; projetAffiche?: string; depuisAffiche?: string }>;
 const PERIODES = { jour: "Jour", semaine: "Semaine", mois: "Mois" } as const;
 type Periode = keyof typeof PERIODES;
 
@@ -54,7 +54,11 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
   const projet = activite.projets.find((p) => String(p.id) === recherche.projet);
   const periode: Periode = recherche.periode && recherche.periode in PERIODES ? (recherche.periode as Periode) : "semaine";
   const date = recherche.date && estJour(recherche.date) ? recherche.date : jour;
-  const depuis = lundi(recherche.depuis && estJour(recherche.depuis) ? recherche.depuis : ((projet && premiereSemaine(activite, projet.id)) ?? jour));
+  // Another project with the date left as it was: that date belonged to the previous one.
+  const changeDeProjet =
+    recherche.projetAffiche !== undefined && recherche.projetAffiche !== (recherche.projet ?? "") && recherche.depuis === recherche.depuisAffiche;
+  const choisi = !changeDeProjet && recherche.depuis && estJour(recherche.depuis) ? recherche.depuis : null;
+  const depuis = lundi(choisi ?? (projet && premiereSemaine(activite, projet.id)) ?? jour);
 
   const adresse = (autres: Record<string, string>) => {
     const parametres = new URLSearchParams({ vue, ...(projet && { projet: String(projet.id) }), ...autres });
@@ -94,7 +98,11 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
           </select>
         </label>
         {vue === "charge" ? (
-          <label className={`${etiquette} w-44`}>À partir du<input type="date" name="depuis" defaultValue={depuis} className={champ} /></label>
+          <>
+            <input type="hidden" name="projetAffiche" value={projet?.id ?? ""} />
+            <input type="hidden" name="depuisAffiche" value={depuis} />
+            <label className={`${etiquette} w-44`}>À partir du<input type="date" name="depuis" defaultValue={depuis} className={champ} /></label>
+          </>
         ) : (
           <>
             <label className={`${etiquette} w-36`}>
