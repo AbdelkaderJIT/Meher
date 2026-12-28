@@ -49,7 +49,7 @@ A **pure function**, separate from screens and database: data + reference date i
 11. "Bloquée": does not start, nor do operations that depend on it. End date "à confirmer". If it was in progress, its worker and machine become free.
 12. Finished operations keep their real dates. Only the remaining work is planned, from the reference date.
 13. No worker and a métier that needs one, **even if a machine is assigned**: "Non affectée". Reserve the machine, plan as if one worker were free, warn that the date is not reliable.
-14. The unplanned absence rate lengthens future work only: duration / (1 − rate).
+14. The unplanned absence rate lengthens future work done by people only: duration / (1 − rate).
 15. Every start is explained: "Attend l'opération 60", "Soudeur 1 est occupé sur P-2027-002", "Rouleuse occupée", "Ouvrier absent".
 
 **Marge:** calculated backwards from each project's end date, through the dependencies and the order of work on each worker and machine. 0 = critical.
@@ -59,7 +59,12 @@ A **pure function**, separate from screens and database: data + reference date i
 - `suivi.ts`: `heuresRestantes` (use it to fill the engine's input) and `bilanProjet` (totals, overrun, progress). `dependances.ts`: finds a loop and names it; use it before saving a dependency.
 - Hours in the result count from `Planning.origine`, the same for all projects. Only days are shown to the user.
 - The 45 example operations are in `donnees-exemple/`, extracted from the Excel file. The seed command must use them.
-- Details chosen in phase 2, **waiting for the user's approval**: the absence rate also lengthens operations without a worker; adding a worker or a machine to an operation in progress moves its remaining work to that day at the earliest, and its first worker is kept for it meanwhile (rule 5 comes before rule 7); machine reasons read "Machine occupée (Rouleuse)" because the gender of a machine name is unknown.
+- Machine reasons read "Machine occupée (Rouleuse)", because the gender of a machine name is unknown (accepted by the user).
+
+### Decided by the user after phase 2
+- **Before** a priority change, a pause, blocking an operation or changing its workers or machine, every past working day must be validated (`Planning.joursAValider` empty). Otherwise ask to validate them first. This applies to phases 4 to 6.
+- The absence rate lengthens only work done by people (a "Non affectée" operation included), never an operation without a worker whose métier needs none, such as heat treatment.
+- A worker added to an operation in progress takes effect immediately.
 
 ### Where planning starts (decided 28/12/2026)
 - The first working day after the last validated day (`JourValide`). If no day is validated, the earliest start date among the active projects.

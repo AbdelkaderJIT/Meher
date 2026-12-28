@@ -111,6 +111,13 @@ describe("order of work", () => {
     expect(heures(p, 10)).toEqual([16, 20]);
     expect(heures(p, 20)).toEqual([20, 60]);
   });
+  it("uses at once a worker added today to an operation in progress, when the past days are validated", () => {
+    const enCours = op(10, 8, { ouvriers: ["Soudeur 1", "Soudeur 2"], statut: "EN_COURS" });
+    const p1 = projet(1, [enCours]);
+    p1.operations[0]!.ouvriers[1]!.affecteLe = "2027-01-11";
+    const p = planifier(atelier([p1], { aujourdhui: "2027-01-11", dernierJourValide: "2027-01-08" }));
+    expect(heures(p, 10)).toEqual([40, 44]);
+  });
   it("passes through operations with no work left", () => {
     const p = planifier(
       atelier([projet(1, [op(10, 8, { ouvriers: ["Soudeur 1"] }), op(20, 0, { ouvriers: ["Soudeur 1"], attend: [10] }), op(30, 0, { attend: [20], necessiteOuvrier: false })])]),
@@ -262,6 +269,15 @@ describe("unplanned absence rate", () => {
   it("lengthens the remaining work by 1 / (1 - rate)", () => {
     const p = planifier(atelier([projet(1, [op(10, 9, { ouvriers: ["Soudeur 1"] })])], { tauxAbsence: 0.1 }));
     expect(heures(p, 10)).toEqual([0, 10]);
+  });
+  it("also lengthens a 'Non affectée' operation: a worker will do it", () => {
+    const p = planifier(atelier([projet(1, [op(10, 9)])], { tauxAbsence: 0.1 }));
+    expect(heures(p, 10)).toEqual([0, 10]);
+  });
+  it("does not lengthen work that needs no worker, such as heat treatment", () => {
+    const p = planifier(atelier([projet(1, [op(10, 9, { machine: "Four", necessiteOuvrier: false }), op(20, 9, { necessiteOuvrier: false })])], { tauxAbsence: 0.1 }));
+    expect(heures(p, 10)).toEqual([0, 9]);
+    expect(heures(p, 20)).toEqual([0, 9]);
   });
 });
 

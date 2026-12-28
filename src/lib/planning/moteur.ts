@@ -175,8 +175,10 @@ function creerTache(projet: ProjetAPlanifier, op: OperationAPlanifier, contexte:
   const plusTard = planchers.reduce((a, b) => (debutDe(b) > debutDe(a) ? b : a));
   const raisonPlancher: Raison = debutDe(plusTard) < contexte.debut || plusTard.jour < axe.jour(0) ? { type: "DEBUT_PLANIFICATION" } : plusTard;
 
-  // Nobody assigned: planned as if one worker were free.
-  const heures = op.heuresRestantes / Math.max(1, ouvriers.length) / (1 - donnees.tauxAbsence);
+  // Nobody assigned: planned as if one worker were free. The absence rate only
+  // concerns work done by people, not heat treatment or drying.
+  const faitParDesOuvriers = ouvriers.length > 0 || op.necessiteOuvrier;
+  const heures = op.heuresRestantes / Math.max(1, ouvriers.length) / (faitParDesOuvriers ? 1 - donnees.tauxAbsence : 1);
   return {
     projet,
     op,
