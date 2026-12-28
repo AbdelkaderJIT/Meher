@@ -2,7 +2,9 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
-  agentRules: false, // no generated AGENTS.md: CLAUDE.md is the reference
+  // No generated AGENTS.md: CLAUDE.md is the reference.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   devIndicators: { position: "bottom-right" }, // bottom-left hides "Se déconnecter"
   turbopack: { root: import.meta.dirname },
   async headers() {
