@@ -114,9 +114,9 @@ function ongletOperations(classeur: ExcelJS.Workbook, vue: VueProjet, noms: Noms
   const ouvriers = Math.max(2, ...lignes.map((l) => l.operation.ouvriers.length));
   const suite = (n: number, titre: string, largeur: number) => Array.from({ length: n }, (_, i): [string, number] => [`${titre} ${i + 1}`, largeur]);
   const colonnes: [string, number][] = [
-    ["N°", 6], ["Ensemble", 20], ["Pièce", 20], ["Opération", 32], ["Métier", 18], ["Heures prévues", 9],
+    ["N°", 6], ["Ensemble", 23], ["Pièce", 25], ["Opération", 52], ["Métier", 21], ["Heures prévues", 10],
     ...suite(apres, "Après", 8), ...suite(ouvriers, "Ouvrier", 16),
-    ["Machine", 19], ["Statut", 11], ["Heures réelles", 9], ["Temps perdu (h)", 12], ["Cause", 17], ["Début", 14], ["Fin", 14],
+    ["Machine", 22], ["Statut", 11], ["Heures réelles", 9], ["Temps perdu (h)", 12], ["Cause", 17], ["Début", 14], ["Fin", 14],
     ["Marge (h)", 9], ["Écart (h)", 9], ["N° de plan", 12], ["Matière", 17], ["Remarques", 24],
   ];
   const titres = colonnes.map(([titre]) => titre);
@@ -149,7 +149,25 @@ function ongletOperations(classeur: ExcelJS.Workbook, vue: VueProjet, noms: Noms
   });
   tableau(f, 4, titres, contenu, titres.map((t) => (t.includes("(h)") || t.startsWith("Heures") ? HEURES : undefined)));
 
+  // Long texts go to a second line instead of being cut.
+  const textes = /^(Ensemble|Pièce|Opération|Métier|Ouvrier \d+|Machine|Matière|Remarques)$/;
+  // The title is wider than the first column.
+  f.mergeCells("A1:D1");
+  f.getRow(1).height = 36;
+
   contenu.forEach((ligne, i) => {
+    let hauteur = 1; // lines of the longest text of the row
+    colonnes.forEach(([titre, largeur], j) => {
+      if (!textes.test(titre)) return;
+      // About one character per unit of width.
+      const lignesDuTexte = Math.ceil(String(ligne[j] ?? "").length / largeur);
+      hauteur = Math.max(hauteur, lignesDuTexte);
+      // Only where needed, and bottom aligned: printed small, Excel cuts the bottom of
+      // wrapped and of top aligned cells.
+      if (lignesDuTexte > 1) f.getCell(5 + i, j + 1).alignment = { wrapText: true };
+    });
+    // Taller than on screen needs: this wide tab prints very small and 15 pt rows come out cut.
+    f.getRow(5 + i).height = hauteur === 1 ? 22 : hauteur * 16;
     const cellule = (titre: string) => f.getCell(5 + i, col(titre));
     const valeur = (titre: string) => ligne[col(titre) - 1];
     const statut = { Terminée: COULEURS.vert, "En cours": COULEURS.bleu, Bloquée: COULEURS.rouge }[valeur("Statut") as string];
@@ -165,7 +183,7 @@ function ongletOperations(classeur: ExcelJS.Workbook, vue: VueProjet, noms: Noms
 const SEMAINES_DU_MODELE = 10;
 
 /** Hours by week: "Sem. 1" in the header, the Monday above it. */
-function semaines(f: ExcelJS.Worksheet, activite: Activite, source: ReturnType<typeof tableauCharge>, lignes: LigneCharge[]) {
+function semaines(f: ExcelJS.Worksheet, activite: Activite, source: ReturnType<typeof tableauCharge>, lignes: LigneCharge[], parMetier = false) {
   // The model always has ten week columns: the ones after the end of the work stay empty.
   const jusqua = Array.from({ length: Math.max(SEMAINES_DU_MODELE, source.semaines.length) }, (_, i) => source.semaines[i] ?? ajouterJours(source.semaines[0]!, 7 * i));
   const charge = { ...source, semaines: jusqua };
@@ -173,12 +191,13 @@ function semaines(f: ExcelJS.Worksheet, activite: Activite, source: ReturnType<t
   tableau(
     f,
     5,
-    ["Ouvrier ou machine", "Métier", "Total", ...charge.semaines.map((_, i) => `Sem. ${i + 1}`)],
+    [...(parMetier ? ["Métier", "Détail"] : ["Ouvrier ou machine", "Métier"]), "Total", ...charge.semaines.map((_, i) => `Sem. ${i + 1}`)],
     lignes.map((l) => [l.nom, l.detail, l.total, ...charge.semaines.map((_, i) => l.semaines[i]?.heures ?? 0)]),
     [undefined, undefined, HEURES, ...charge.semaines.map(() => HEURES_OU_TIRET)],
     1,
   );
-  if (!lignes.length || !charge.semaines.length) return;
+  // The color scale is the week of one worker: it means nothing for a whole métier.
+  if (parMetier || !lignes.length || !charge.semaines.length) return;
   f.addConditionalFormatting({
     ref: `D6:${f.getColumn(3 + charge.semaines.length).letter}${5 + lignes.length}`,
     rules: [
@@ -238,7 +257,8 @@ function ongletGantt(classeur: ExcelJS.Workbook, vue: VueProjet, noms: Noms) {
   });
   // Above each block of five days, the date it starts.
   for (let i = 0; i < jours.length; i += 5) {
-    ecrire(f.getCell(3, 7 + i), jourExcel(jours[i]), "d mmm yyyy");
+    // [$-40C]: French month names, whatever the language of the computer.
+    ecrire(f.getCell(3, 7 + i), jourExcel(jours[i]), "[$-40C]d mmm yyyy");
     const dernier = Math.min(i + 4, jours.length - 1);
     if (dernier > i) f.mergeCells(3, 7 + i, 3, 7 + dernier);
   }
@@ -273,7 +293,7 @@ export async function exportCharge(base: PrismaClient, choix: { depuis: Jour; pe
   const classeur = nouveauClasseur();
   ongletCharge(classeur, activite, charge);
   const metiers = feuille(classeur, "Par métier", "Charge par métier", "Métier principal des ouvriers.", [25, 21, 9, ...Array<number>(Math.max(SEMAINES_DU_MODELE, charge.semaines.length)).fill(12)]);
-  semaines(metiers, activite, charge, [...charge.metiers, ...charge.nonAffectes]);
+  semaines(metiers, activite, charge, [...charge.metiers, ...charge.nonAffectes], true);
   ongletQuiFaitQuoi(classeur, activite, choix);
   return { nom: nomFichier("Charge", aujourdhui), classeur };
 }

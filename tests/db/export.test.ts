@@ -128,6 +128,50 @@ describe("project export of the example", () => {
   });
 });
 
+describe("readable and printable", () => {
+  // Excel does not grow the rows of a file it did not write: the height must be in the file.
+  it("gives every operation row a height that holds its longest text, and wraps only that text", async () => {
+    await base.operation.updateMany({ where: { projetId, numero: 20 }, data: { nom: "Chanfreiner les bords ".repeat(5) } });
+    const f = (await projet()).getWorksheet("Opérations")!;
+    const nom = (rang: number) => f.getCell(rang, colonne(f, "Opération"));
+    expect([f.getRow(5).height, !!nom(5).alignment?.wrapText]).toEqual([22, false]);
+    expect(f.getRow(6).height).toBeGreaterThanOrEqual(39); // 110 characters: three lines
+    expect(nom(6).alignment?.wrapText).toBe(true);
+  });
+
+  it("writes the Gantt months in French whatever the language of the computer", async () => {
+    const f = (await projet()).getWorksheet("Gantt")!;
+    expect(f.getCell("G3").numFmt).toBe("[$-40C]d mmm yyyy");
+  });
+
+  it("names the columns of the métier totals after métiers, without the colors of one worker", async () => {
+    const c = await relire((await exportCharge(base, { depuis: "2027-01-04", periode: "semaine", date: AUJOURDHUI }, AUJOURDHUI)).classeur);
+    const f = c.getWorksheet("Par métier")!;
+    expect(ligneDe(f, 5, 3)).toEqual(["Métier", "Détail", "Total"]);
+    expect((f as unknown as { conditionalFormattings: unknown[] }).conditionalFormattings).toEqual([]);
+  });
+
+  // With an absence rate the durations are divided by 0.95: the screens show at most two decimals.
+  it("never writes more than two decimals, as the screens", async () => {
+    await base.parametres.updateMany({ data: { tauxAbsence: 0.05 } });
+    const classeurs = [await projet(), await relire((await exportCharge(base, { depuis: "2027-01-04", periode: "semaine", date: AUJOURDHUI }, AUJOURDHUI)).classeur)];
+    let decimaux = 0;
+    for (const c of classeurs) {
+      for (const f of c.worksheets) {
+        f.eachRow((ligne) =>
+          ligne.eachCell((cellule) => {
+            const v = cellule.value;
+            if (typeof v !== "number" || cellule.numFmt === "0%") return;
+            if (!Number.isInteger(v)) decimaux++;
+            expect([f.name, cellule.address, v]).toEqual([f.name, cellule.address, Math.round(v * 100) / 100]);
+          }),
+        );
+      }
+    }
+    expect(decimaux).toBeGreaterThan(0); // the rate did change something
+  });
+});
+
 describe("global load report", () => {
   it("has the load of all projects and the Qui fait quoi list of the period", async () => {
     await base.jourFerme.create({ data: { date: new Date("2027-01-14"), motif: "Fête" } });
