@@ -54,6 +54,13 @@ A **pure function**, separate from screens and database: data + reference date i
 
 **Marge:** calculated backwards from each project's end date, through the dependencies and the order of work on each worker and machine. 0 = critical.
 
+### Code (`src/lib/planning/`)
+- `moteur.ts`: `planifier(donnees)`, the only entry point. `types.ts`: its input and output. `raisons.ts`: the French sentences. `calendrier.ts`: working days.
+- `suivi.ts`: `heuresRestantes` (use it to fill the engine's input) and `bilanProjet` (totals, overrun, progress). `dependances.ts`: finds a loop and names it; use it before saving a dependency.
+- Hours in the result count from `Planning.origine`, the same for all projects. Only days are shown to the user.
+- The 45 example operations are in `donnees-exemple/`, extracted from the Excel file. The seed command must use them.
+- Details chosen in phase 2, **waiting for the user's approval**: the absence rate also lengthens operations without a worker; adding a worker or a machine to an operation in progress moves its remaining work to that day at the earliest; machine reasons read "Machine occupée (Rouleuse)" because the gender of a machine name is unknown.
+
 ### Where planning starts (decided 28/12/2026)
 - The first working day after the last validated day (`JourValide`). If no day is validated, the earliest start date among the active projects.
 - Days are validated **in order**. If one is skipped, ask to validate it first.
