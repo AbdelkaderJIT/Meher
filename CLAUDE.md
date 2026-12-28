@@ -13,7 +13,7 @@ The full specification is `docs/Prompt Claude Code - application chaudières.md`
 Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Paramètres and Modèles · 4 Projets, assignment, Gantt · 5 Suivi du jour, temps perdu · 6 Charge, Qui fait quoi, Tableau de bord, alerts, preview · 7 Excel · 8 backup, Render, French guide.
 
 ## Commands
-`npm run db:up` (local PostgreSQL in Docker, port 5433) · `db:deploy` (apply migrations) · `compte:creer` · `dev` · `typecheck` · `lint` · `test` (Vitest) · `build` then `test:e2e` (Playwright, port 4300, database `chaudiere_test`)
+`npm run db:up` (local PostgreSQL in Docker, port 5433) · `db:deploy` (apply migrations) · `compte:creer` · `exemple:charger` / `exemple:supprimer` · `dev` · `typecheck` · `lint` · `test` (Vitest) · `test:db` (database rules, on `chaudiere_test`) · `build` then `test:e2e` (Playwright, port 4300, database `chaudiere_test`)
 
 ## Technical rules
 - Next.js App Router, strict TypeScript, PostgreSQL, Prisma 7 with migrations, Tailwind, ExcelJS on the server (never stored on disk). Host: Render; database at another provider through `DATABASE_URL`.
@@ -25,6 +25,13 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - No secret in Git. Confirm before any deletion. Archive projects. Deactivate workers, machines and models that are used.
 - Status is never shown by color alone. Helpful empty states and clear French messages. Usable on a tablet.
 - Example data has `exemple = true`, including validated days, so that one command can remove it.
+
+## Screens (phase 3)
+- Database logic lives in `src/lib/gestion/` (no `server-only`: scripts use it). `schemas.ts` checks input, `ErreurMetier` carries a French message. Server actions in `actions.ts` only check the login, parse and call `executer` (`src/lib/resultat.ts`).
+- Use `Formulaire` and `BoutonAction` (`src/components/formulaire.tsx`): they keep typed values after an error and confirm deletions. `<form action>` would empty the fields.
+- Selects offer active items **plus the current value**, so editing never changes it silently.
+- Operations are shown strictly by `ordre` (a piece can come back later in the list). Moving changes `ordre`, never `numero`.
+- Still to do: "temps réel moyen" per model operation with its update button (phase 5 or later, needs finished projects); drag to reorder (phase 4); the example project and its tracking (phase 4).
 
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.

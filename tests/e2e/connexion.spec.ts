@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { COMPTE_TEST } from "../../playwright.config";
+import { baseDeTest } from "../base";
 
 async function connecter(page: Page, motDePasse = COMPTE_TEST.motDePasse) {
   await page.goto("/connexion");
@@ -49,4 +50,11 @@ test("les tentatives sont limitées", async ({ page }) => {
   }
   await connecter(page); // right password, but blocked
   await expect(message).toHaveText("Trop de tentatives. Réessayez dans 15 minutes.");
+});
+
+// The last test blocks the account: unblock it for the other files.
+test.afterAll(async () => {
+  const base = baseDeTest();
+  await base.echecConnexion.deleteMany();
+  await base.$disconnect();
 });

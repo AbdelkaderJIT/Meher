@@ -18,7 +18,10 @@
     "db:up": "docker compose up -d --wait",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "compte:creer": "tsx scripts/creer-compte.ts"
+    "compte:creer": "tsx scripts/creer-compte.ts",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "exemple:charger": "tsx scripts/exemple.ts charger",
+    "exemple:supprimer": "tsx scripts/exemple.ts supprimer"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

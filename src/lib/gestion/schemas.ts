@@ -1,0 +1,88 @@
+import { z } from "zod";
+import { estJour } from "@/lib/dates";
+
+// Input checks of the Paramètres screens. Every message is shown to the user.
+
+const texte = (max = 200) => z.string().trim().max(max, `${max} caractères au maximum.`).default("");
+const obligatoire = (message: string, max = 100) => z.string(message).trim().min(1, message).max(max, `${max} caractères au maximum.`);
+const identifiant = (message: string) => z.string(message).regex(/^\d{1,9}$/, message).transform(Number);
+const jour = (message: string) => z.string(message).refine(estJour, message);
+
+/** "7,5" or "7.5", two decimals at most: the database would round the rest silently. */
+function nombre(nom: string, min: number, max: number, bornes: string) {
+  return z.string(`${nom} : saisissez un nombre.`).transform((saisie, ctx) => {
+    const propre = saisie.trim().replace(",", ".");
+    const refuser = (message: string) => {
+      ctx.addIssue({ code: "custom", message });
+      return z.NEVER;
+    };
+    if (!/^-?\d+(\.\d+)?$/.test(propre)) return refuser(`${nom} : saisissez un nombre.`);
+    if (/\.\d{3,}$/.test(propre)) return refuser(`${nom} : deux chiffres après la virgule au maximum.`);
+    const valeur = Number(propre);
+    return valeur < min || valeur > max ? refuser(bornes) : valeur;
+  });
+}
+
+export const Id = z.number().int().positive();
+
+export const Parametres = z.object({
+  nomEntreprise: texte(100),
+  heuresParJour: nombre("Les heures par jour", 0.25, 24, "Les heures par jour doivent être comprises entre 0,25 et 24."),
+  joursOuvres: z.array(z.coerce.number().int().min(1).max(7)).min(1, "Cochez au moins un jour ouvré."),
+  tauxAbsence: nombre("Le taux d’absence", 0, 99, "Le taux d’absence doit être compris entre 0 et 99 %.").transform((t) => Math.round(t * 100) / 10_000),
+});
+
+export const Nom = obligatoire("Saisissez un nom.");
+
+export const Ouvrier = z.object({
+  nom: Nom,
+  metierId: identifiant("Choisissez un métier principal."),
+  secondaires: z.array(identifiant("Métier non valide.")).default([]),
+});
+
+export const Indisponibilite = z
+  .object({
+    cible: z.string().regex(/^(ouvrier|machine):\d{1,9}$/, "Choisissez un ouvrier ou une machine."),
+    debut: jour("Date de début non valide."),
+    fin: jour("Date de fin non valide."),
+    motif: texte(),
+  })
+  .refine((a) => a.fin >= a.debut, "La date de fin doit être après la date de début.")
+  .transform(({ cible, ...reste }) => {
+    const [type, id] = cible.split(":");
+    return { ...reste, ouvrierId: type === "ouvrier" ? Number(id) : null, machineId: type === "machine" ? Number(id) : null };
+  });
+
+export const JourFerme = z.object({ date: jour("Date non valide."), motif: texte() });
+
+export const Metier = z.object({ nom: Nom, necessiteOuvrier: z.string().optional().transform((v) => v === "on") });
+
+export const Caracteristiques = z
+  .array(z.object({ nom: texte(), valeur: texte(500) }))
+  .max(100)
+  .transform((lignes) => lignes.filter((l) => l.nom || l.valeur))
+  .refine((lignes) => lignes.every((l) => l.nom), "Chaque caractéristique doit avoir un nom.");
+
+const NUMERO = "Le numéro doit être un nombre entier entre 1 et 99999.";
+
+export const Operation = z.object({
+  numero: z.string(NUMERO).trim().regex(/^[1-9]\d{0,4}$/, NUMERO).transform(Number),
+  ensemble: obligatoire("Saisissez l’ensemble."),
+  piece: obligatoire("Saisissez la pièce."),
+  nom: obligatoire("Saisissez le nom de l’opération.", 200),
+  metierId: identifiant("Choisissez un métier."),
+  heuresPrevues: nombre("Les heures prévues", 0, 100_000, "Les heures prévues doivent être comprises entre 0 et 100000."),
+  apres: z
+    .string()
+    .default("")
+    .transform((saisie, ctx) => {
+      const morceaux = saisie.split(/[,;\s]+/).filter(Boolean);
+      if (morceaux.some((m) => !/^\d{1,5}$/.test(m))) {
+        ctx.addIssue({ code: "custom", message: "« Après » : saisissez des numéros d’opération séparés par des virgules." });
+        return z.NEVER;
+      }
+      return [...new Set(morceaux.map(Number))];
+    }),
+  machineId: z.union([z.literal("").transform(() => null), identifiant("Machine non valide.")]).default(null),
+  matiere: texte(),
+});
