@@ -1,9 +1,10 @@
 "use client";
 import { Fragment, useState } from "react";
 import { BoutonAction, Formulaire } from "@/components/formulaire";
+import { PoigneeGlisser } from "@/components/poignee-glisser";
 import { carte, champ, etiquette } from "@/components/styles";
 import { formatNombre } from "@/lib/formats";
-import { deplacerOperation, enregistrerOperation, supprimerOperation } from "../actions";
+import { deplacerOperation, enregistrerOperation, placerOperation, supprimerOperation } from "../actions";
 
 interface Choix {
   id: number;
@@ -104,8 +105,11 @@ export function Operations({ modeleId, operations, metiers, machines }: Props) {
                         </td>
                       </tr>
                     ) : (
-                      <tr data-numero={o.numero} className="border-t border-slate-200">
-                        <td className="px-1.5 py-1.5 xl:px-2 tabular-nums">{o.numero}</td>
+                      <tr data-numero={o.numero} data-operation={o.id} className="border-t border-slate-200">
+                        <td className="px-1.5 py-1.5 xl:px-2 tabular-nums whitespace-nowrap">
+                          <PoigneeGlisser id={o.id} numero={o.numero} placer={placerOperation} />
+                          {o.numero}
+                        </td>
                         <td className="px-1.5 py-1.5 xl:px-2 xl:min-w-56">{o.nom}</td>
                         <td className="px-1.5 py-1.5 xl:px-2">{nom(metiers, o.metierId)}</td>
                         <td className="px-1.5 py-1.5 xl:px-2 tabular-nums">{formatNombre(o.heuresPrevues)}</td>

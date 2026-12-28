@@ -61,3 +61,8 @@ export async function supprimerOperation(id: number) {
   await exigerUtilisateur();
   return executer(() => modeles.supprimerOperation(db(), S.Id.parse(id)));
 }
+
+export async function placerOperation(id: number, cible: number) {
+  await exigerUtilisateur();
+  return executer(() => modeles.placerOperation(db(), S.Id.parse(id), S.Id.parse(cible)));
+}

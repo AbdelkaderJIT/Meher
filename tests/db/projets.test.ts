@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import * as exemple from "@/lib/gestion/exemple";
 import { calculer } from "@/lib/gestion/planning";
 import * as projets from "@/lib/gestion/projets";

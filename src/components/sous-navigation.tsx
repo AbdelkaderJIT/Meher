@@ -13,12 +13,13 @@ const RUBRIQUES = [
   ["/parametres/modeles", "Modèles"],
 ] as const;
 
-export function SousNavigation() {
+export function SousNavigation({ titre = "Rubriques des paramètres", rubriques = RUBRIQUES }: { titre?: string; rubriques?: readonly (readonly [string, string])[] }) {
   const chemin = usePathname();
   return (
-    <nav aria-label="Rubriques des paramètres" className="mb-6 flex flex-wrap gap-2">
-      {RUBRIQUES.map(([href, nom]) => {
-        const actif = href === "/parametres" ? chemin === href : chemin.startsWith(href);
+    <nav aria-label={titre} className="mb-6 flex flex-wrap gap-2">
+      {rubriques.map(([href, nom]) => {
+        // The first section is also the start of the address of all the others.
+        const actif = href === rubriques[0]![0] ? chemin === href : chemin.startsWith(href);
         return (
           <Link
             key={href}

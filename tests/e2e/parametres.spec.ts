@@ -126,7 +126,7 @@ test("modèle : créer, ajouter des opérations, refuser une boucle, déplacer",
     await ajout.getByLabel("Après").fill(apres);
     await ajout.getByRole("button", { name: "Ajouter" }).click();
   };
-  const ligne = (n: number) => page.getByRole("row").filter({ has: page.getByRole("cell", { name: String(n), exact: true }).first() });
+  const ligne = (numero: number) => page.locator(`tr[data-numero="${numero}"]`);
   const ordre = () => page.locator("tbody tr[data-numero]").evaluateAll((l) => l.map((x) => x.getAttribute("data-numero")));
 
   await ajouter("Découper", "4", "");

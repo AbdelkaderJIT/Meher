@@ -2,14 +2,19 @@
 import { useRef, useState } from "react";
 import { Formulaire } from "@/components/formulaire";
 import { bouton, carte, champ } from "@/components/styles";
-import { enregistrerCaracteristiques } from "../actions";
+import type { Resultat } from "@/lib/resultat";
 
-export function Caracteristiques({ modeleId, initiales }: { modeleId: number; initiales: { nom: string; valeur: string }[] }) {
+interface Props {
+  enregistrer: (donnees: FormData) => Promise<Resultat>;
+  initiales: { nom: string; valeur: string }[];
+}
+
+export function Caracteristiques({ enregistrer, initiales }: Props) {
   const compteur = useRef(initiales.length);
   const [lignes, setLignes] = useState(() => initiales.map((l, cle) => ({ ...l, cle })));
   return (
     <div className={carte}>
-      <Formulaire titre="Caractéristiques" action={enregistrerCaracteristiques.bind(null, modeleId)} className="space-y-2">
+      <Formulaire titre="Caractéristiques" action={enregistrer} className="space-y-2">
         {lignes.length === 0 && <p className="text-slate-600">Aucune caractéristique. Exemple : « Pression de service », « 7 kg/cm² ».</p>}
         {lignes.map((l, i) => (
           <div key={l.cle} className="flex flex-wrap gap-2">

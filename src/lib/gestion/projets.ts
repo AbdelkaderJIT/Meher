@@ -174,6 +174,13 @@ export async function enregistrerFiche(base: Base, id: number, saisie: Omit<Sais
   });
 }
 
+export async function enregistrerCaracteristiques(base: Base, projetId: number, lignes: { nom: string; valeur: string }[]) {
+  await base.$transaction([
+    base.projetCaracteristique.deleteMany({ where: { projetId } }),
+    base.projetCaracteristique.createMany({ data: lignes.map((l, ordre) => ({ ...l, projetId, ordre })) }),
+  ]);
+}
+
 // ---------------------------------------------------------------- Operations
 
 async function trouverPiece(tx: Tx, projetId: number, ensemble: string, piece: string) {

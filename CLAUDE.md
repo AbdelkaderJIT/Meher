@@ -31,7 +31,16 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - Use `Formulaire` and `BoutonAction` (`src/components/formulaire.tsx`): they keep typed values after an error and confirm deletions. `<form action>` would empty the fields.
 - Selects offer active items **plus the current value**, so editing never changes it silently.
 - Operations are shown strictly by `ordre` (a piece can come back later in the list). Moving changes `ordre`, never `numero`.
-- Still to do: "temps réel moyen" per model operation with its update button (phase 5 or later, needs finished projects); drag to reorder (phase 4); the example project and its tracking (phase 4).
+- Still to do: "temps réel moyen" per model operation with its update button (phase 5 or later, needs finished projects).
+
+## Projects (phase 4)
+- `gestion/projets.ts` (rules), `gestion/planning.ts` (database → engine, nothing stored), `gestion/vue.ts`. Pages under `src/app/(app)/projets/`.
+- Changing an operation keeps the assignment day of the workers and machine that stay: the planning never goes back before that day.
+- Lancer, priority and pause go through `apercu` (effect on the end dates) and are confirmed. Phase 6 only adds other changes to it.
+- Gantt grid: `src/lib/gantt.ts`. Drag to reorder uses pointer events (`PoigneeGlisser`): HTML drag and drop does not work by touch.
+- Only unplanned or delivered projects can be archived. Delivery needs every operation finished.
+- Operations are started and finished in phase 5 (Suivi du jour). Until then only block and unblock.
+- The example project has fixed dates and five validated days (04–08/01/2027): while it is loaded, **all** projects are planned from 11/01/2027.
 
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.
@@ -69,13 +78,16 @@ A **pure function**, separate from screens and database: data + reference date i
 - Machine reasons read "Machine occupée (Rouleuse)", because the gender of a machine name is unknown (accepted by the user).
 
 ### Decided by the user after phase 2
-- **Before** a priority change, a pause, blocking an operation or changing its workers or machine, every past working day must be validated (`Planning.joursAValider` empty). Otherwise ask to validate them first. This applies to phases 4 to 6.
+- ~~Past days had to be validated before a priority change, pause, block or reassignment.~~ Replaced, see below.
 - The absence rate lengthens only work done by people (a "Non affectée" operation included), never an operation without a worker whose métier needs none, such as heat treatment.
 - A worker added to an operation in progress takes effect immediately.
 
+### Validation is optional (decided by the user after phase 3)
+- **Validation never blocks a change.** Priority, pause, blocking, assignments and settings can always be changed. The app may remind, and always lets the user continue. Accepted effect: a change can also rearrange past days that are not validated.
+
 ### Where planning starts (decided 28/12/2026)
 - The first working day after the last validated day (`JourValide`). If no day is validated, the earliest start date among the active projects.
-- Days are validated **in order**. If one is skipped, ask to validate it first.
+- When the user does validate, days are validated **in order** (never required).
 - Correcting a past day recalculates everything after it.
 - Past days not validated yet are assumed to have gone as planned, shown as **"à valider"**, and the dates are **provisional** until then.
 - A newly launched project, a new operation or a new assignment is **never planned before the day it was created** (`Projet.lanceLe`, `Operation.creeeLe`, `OperationOuvrier.affecteLe`, `Operation.machineAffecteeLe`), even when earlier days are not validated.

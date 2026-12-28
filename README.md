@@ -12,7 +12,7 @@ copy .env.example .env      (first time only: then fill in the email and passwor
 npm run db:up               starts the local database
 npm run db:deploy           creates or updates the tables
 npm run compte:creer        creates the account, or changes its password
-npm run exemple:charger     optional: 12 workers, 4 machines and the 45-operation model
+npm run exemple:charger     optional: 12 workers, 4 machines, the model and the tracked project P-2027-001
 npm run exemple:supprimer   removes that example
 npm run dev                 opens the app on http://localhost:3000
 ```
