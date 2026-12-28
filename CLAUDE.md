@@ -59,7 +59,7 @@ A **pure function**, separate from screens and database: data + reference date i
 - `suivi.ts`: `heuresRestantes` (use it to fill the engine's input) and `bilanProjet` (totals, overrun, progress). `dependances.ts`: finds a loop and names it; use it before saving a dependency.
 - Hours in the result count from `Planning.origine`, the same for all projects. Only days are shown to the user.
 - The 45 example operations are in `donnees-exemple/`, extracted from the Excel file. The seed command must use them.
-- Details chosen in phase 2, **waiting for the user's approval**: the absence rate also lengthens operations without a worker; adding a worker or a machine to an operation in progress moves its remaining work to that day at the earliest; machine reasons read "Machine occupée (Rouleuse)" because the gender of a machine name is unknown.
+- Details chosen in phase 2, **waiting for the user's approval**: the absence rate also lengthens operations without a worker; adding a worker or a machine to an operation in progress moves its remaining work to that day at the earliest, and its first worker is kept for it meanwhile (rule 5 comes before rule 7); machine reasons read "Machine occupée (Rouleuse)" because the gender of a machine name is unknown.
 
 ### Where planning starts (decided 28/12/2026)
 - The first working day after the last validated day (`JourValide`). If no day is validated, the earliest start date among the active projects.

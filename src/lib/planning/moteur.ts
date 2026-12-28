@@ -38,6 +38,8 @@ interface Tache {
   projet: ProjetAPlanifier;
   op: OperationAPlanifier;
   moyens: Moyen[];
+  /** From when an operation in progress keeps each of them: the day of its assignment. */
+  gardeDepuis: Map<Moyen, number>;
   duree: number;
   plancher: number; // never planned before
   raisonPlancher: Raison;
@@ -169,6 +171,7 @@ function creerTache(projet: ProjetAPlanifier, op: OperationAPlanifier, contexte:
     ...(machine ? [{ type: "MACHINE_AFFECTEE" as const, jour: machine.affecteeLe, nom: machine.moyen.nom }] : []),
   ];
   const debutDe = (r: { jour: Jour }) => axe.index(r.jour) * parJour;
+  const affectations = [...ouvriers.map((o) => ({ moyen: o.moyen, jour: o.affecteLe })), ...(machine ? [{ moyen: machine.moyen, jour: machine.affecteeLe }] : [])];
   const plusTard = planchers.reduce((a, b) => (debutDe(b) > debutDe(a) ? b : a));
   const raisonPlancher: Raison = debutDe(plusTard) < contexte.debut || plusTard.jour < axe.jour(0) ? { type: "DEBUT_PLANIFICATION" } : plusTard;
 
@@ -177,7 +180,8 @@ function creerTache(projet: ProjetAPlanifier, op: OperationAPlanifier, contexte:
   return {
     projet,
     op,
-    moyens: [...ouvriers.map((o) => o.moyen), ...(machine ? [machine.moyen] : [])],
+    moyens: affectations.map((a) => a.moyen),
+    gardeDepuis: new Map(affectations.map((a) => [a.moyen, debutDe(a)])),
     duree: Math.max(0, Math.round(heures * UNITES_PAR_HEURE)),
     plancher: Math.max(contexte.debut, debutDe(plusTard)),
     raisonPlancher,
@@ -230,12 +234,15 @@ function simuler(projets: ProjetAPlanifier[], contexte: Contexte): Tache[] {
     // An operation in progress keeps its worker and machine, even if one is absent this morning.
     const garde = tache.op.statut === "EN_COURS" && instant === contexte.debut;
     for (const moyen of tache.moyens) {
-      const occupant = occupations.get(moyen);
+      const dernier = occupations.get(moyen);
+      const occupe = dernier && dernier.fin! > instant ? dernier : undefined;
+      // An operation in progress that cannot continue yet still keeps its worker: nothing new for them.
+      const occupant = occupe ?? (tache.op.statut === "EN_COURS" ? undefined : enCours.find((t) => t.debut === null && t.gardeDepuis.get(moyen)! <= instant));
       const { type, nom } = moyen;
-      if (occupant && occupant.fin! > instant) {
+      if (occupant) {
         const sur = { nom, operationId: occupant.op.id, numero: occupant.op.numero, projet: occupant.projet.numero, memeProjet: occupant.projet.id === tache.projet.id };
         raisons.push(type === "OUVRIER" ? { type: "OUVRIER_OCCUPE", ...sur } : { type: "MACHINE_OCCUPEE", ...sur });
-        jusqua = Math.min(jusqua, occupant.fin!);
+        jusqua = Math.min(jusqua, occupant.fin ?? Infinity); // without an end yet, its own start is the next event
       } else if (!garde && estAbsent(moyen, index)) {
         raisons.push({ type: type === "OUVRIER" ? "OUVRIER_ABSENT" : "MACHINE_INDISPONIBLE", nom });
         jusqua = Math.min(jusqua, (index + 1) * parJour);
@@ -253,6 +260,7 @@ function simuler(projets: ProjetAPlanifier[], contexte: Contexte): Tache[] {
   }
 
   let attente = taches.filter((t) => t.op.statut !== "BLOQUEE" && (t.projet.statut !== "EN_PAUSE" || t.op.statut === "EN_COURS")).sort(comparer);
+  const enCours = attente.filter((t) => t.op.statut === "EN_COURS");
   let instant = contexte.debut;
   while (instant < Infinity) {
     let prochain = Infinity;

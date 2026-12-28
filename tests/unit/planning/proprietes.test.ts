@@ -27,7 +27,10 @@ function atelierAuHasard(graine: number): DonneesPlanning {
         attend: Array.from({ length: k }, (_, j) => (j + 1) * 10).filter(() => n(4) === 0),
         necessiteOuvrier: false,
       }),
-    );
+    ).map((creer) => (idProjet: number) => {
+      const o = creer(idProjet);
+      return o.dependances.length === 0 && n(3) === 0 ? { ...o, statut: "EN_COURS" as const } : o;
+    });
     return projet(i + 1, operations, { priorite: PRIORITES[n(3)], dateDebut: JOURS[n(4)], livraisonPromise: n(2) ? `2027-0${2 + n(3)}-01` : null });
   });
   const absences = Object.fromEntries(
@@ -91,9 +94,20 @@ describe("300 random workshops", () => {
         for (const t of l.r.troncons) expect(l.moyens.some((m) => m.indisponibilites.some((i) => t.jour >= i.debut && t.jour <= i.fin))).toBe(false);
   });
 
+  it("finish the operations in progress before giving their workers and machines anything new", () => {
+    let paires = 0;
+    for (const { lignes } of cas)
+      for (const a of lignes.filter((l) => l.o.statut === "EN_COURS"))
+        for (const b of lignes.filter((l) => l.o.statut !== "EN_COURS" && l.moyens.some((m) => a.moyens.includes(m)))) {
+          paires++;
+          expect(b.debut).toBeGreaterThanOrEqual(a.fin - 1e-9);
+        }
+    expect(paires).toBeGreaterThan(500);
+  });
+
   it("make an operation wait only for a good reason, and never behind a less urgent one", () => {
     const rang = (l: (typeof cas)[number]["lignes"][number]) =>
-      [PRIORITES.indexOf(l.p.priorite), l.p.livraisonPromise ?? "9999", String(l.p.id).padStart(4, "0"), String(l.o.ordre).padStart(6, "0")].join("|");
+      [l.o.statut === "EN_COURS" ? 0 : 1, PRIORITES.indexOf(l.p.priorite), l.p.livraisonPromise ?? "9999", String(l.p.id).padStart(4, "0"), String(l.o.ordre).padStart(6, "0")].join("|");
     let attentes = 0;
     for (const { lignes, indexJour } of cas) {
       const moments = [...new Set(lignes.flatMap((l) => [l.debut, l.fin]))];
@@ -104,7 +118,8 @@ describe("300 random workshops", () => {
           // At this moment it is ready but does not start: someone is absent, still working, or taken by a better-placed operation.
           const absent = l.moyens.some((m) => m.indisponibilites.some((i) => Math.floor(t / 8 + 1e-9) >= indexJour(i.debut) && Math.floor(t / 8 + 1e-9) <= indexJour(i.fin)));
           const prises = lignes.filter((x) => x !== l && x.debut <= t && x.fin > t + 1e-9 && x.moyens.some((m) => l.moyens.includes(m)));
-          expect(absent || prises.some((x) => x.debut < t || rang(x) < rang(l))).toBe(true);
+          const retenu = l.o.statut !== "EN_COURS" && lignes.some((x) => x.o.statut === "EN_COURS" && x.fin > t && x.moyens.some((m) => l.moyens.includes(m)));
+          expect(absent || retenu || prises.some((x) => x.debut < t || rang(x) < rang(l))).toBe(true);
         }
       }
     }

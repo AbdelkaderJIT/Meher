@@ -88,6 +88,29 @@ describe("order of work", () => {
     expect(heures(p, 10, 2)).toEqual([0, 3]);
     expect(heures(p, 10, 1)).toEqual([3, 8]);
   });
+  it("keeps a worker for the operation in progress while it waits for the second worker", () => {
+    const p = planifier(
+      atelier(
+        [
+          projet(1, [op(10, 8, { ouvriers: ["Soudeur 1", "Soudeur 2"], statut: "EN_COURS" }), op(20, 40, { ouvriers: ["Soudeur 1"] })]),
+          projet(2, [op(10, 10, { ouvriers: ["Soudeur 2"], statut: "EN_COURS" })], { priorite: "URGENTE" }),
+        ],
+        { aujourdhui: "2027-01-11", dernierJourValide: "2027-01-08" },
+      ),
+    );
+    expect(heures(p, 10, 1)).toEqual([50, 54]);
+    expect(heures(p, 20, 1)).toEqual([54, 94]);
+    expect(lOperation(p, 20, 1).raisons).toMatchObject([{ type: "OUVRIER_OCCUPE", nom: "Soudeur 1", numero: 10 }]);
+  });
+  it("keeps the first worker, but not the new one, when an operation in progress receives a worker later", () => {
+    const enCours = op(10, 8, { ouvriers: ["Soudeur 1", "Soudeur 2"], statut: "EN_COURS" });
+    const p1 = projet(1, [enCours, op(20, 40, { ouvriers: ["Soudeur 1"] }), op(30, 4, { ouvriers: ["Soudeur 2"] })]);
+    p1.operations[0]!.ouvriers[1]!.affecteLe = "2027-01-06";
+    const p = planifier(atelier([p1], { aujourdhui: "2027-01-06" }));
+    expect(heures(p, 30)).toEqual([0, 4]);
+    expect(heures(p, 10)).toEqual([16, 20]);
+    expect(heures(p, 20)).toEqual([20, 60]);
+  });
   it("passes through operations with no work left", () => {
     const p = planifier(
       atelier([projet(1, [op(10, 8, { ouvriers: ["Soudeur 1"] }), op(20, 0, { ouvriers: ["Soudeur 1"], attend: [10] }), op(30, 0, { attend: [20], necessiteOuvrier: false })])]),
