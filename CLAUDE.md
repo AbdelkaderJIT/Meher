@@ -16,7 +16,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 `npm run db:up` (local PostgreSQL in Docker, port 5433) · `db:deploy` (apply migrations) · `compte:creer` · `exemple:charger` / `exemple:supprimer` / `exemple:supprimer-projet` · `dev` · `typecheck` · `lint` · `test` (Vitest) · `test:db` (database rules, on `chaudiere_test`) · `build` then `test:e2e` (Playwright, port 4300, database `chaudiere_test`)
 
 ## Technical rules
-- Next.js App Router, strict TypeScript, PostgreSQL, Prisma 7 with migrations, Tailwind, ExcelJS on the server (never stored on disk). Host: Render; database at another provider through `DATABASE_URL`.
+- Next.js App Router, strict TypeScript, PostgreSQL, Prisma 7 with migrations, Tailwind, ExcelJS on the server (never stored on disk). Host: Render; database on Neon (Frankfurt) through `DATABASE_URL`, pooled address, standard `pg` driver (long-running server). Table changes use the address without `-pooler`, derived in `src/lib/url-base.ts`: never read a second variable for it, or tests would change the Neon database. Tests stay on the local Docker database. `.env.local-docker` holds the local settings used before Neon.
 - Next.js documentation of the installed version: `node_modules/next/dist/docs/`. Read it before using an API you are not sure of.
 - Versions held back on purpose: Prisma 7 (8 has no matching stable `@prisma/client` and a new query API), TypeScript 6 and ESLint 9 (lint plugins do not support newer ones yet).
 - **Login:** every page and server action starts with `await exigerUtilisateur()`, every API route with `await refuserSiAnonyme()`. `src/proxy.ts` is only a first barrier. `tests/unit/acces.test.ts` checks this.

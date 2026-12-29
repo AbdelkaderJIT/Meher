@@ -11,3 +11,4 @@ playwright-report/
 tests/e2e/.auth/
 .claude/settings.local.json
 ~$*
+.neon

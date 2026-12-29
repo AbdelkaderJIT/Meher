@@ -26,6 +26,8 @@
     "exemple:supprimer-projet": "tsx scripts/exemple.ts supprimer-projet"
   },
   "dependencies": {
+    "@neon/config": "^1.20.1",
+    "@neon/env": "^2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "exceljs": "^4.4.0",

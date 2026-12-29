@@ -18,11 +18,14 @@ Keep it private: it contains the specification and the example workshop data.
 
 ## 2. Create the database
 
-The app works with any recent PostgreSQL. Example with [Neon](https://neon.com), whose free plan does not expire:
+The app works with any recent PostgreSQL. This project uses [Neon](https://neon.com), whose free plan does not expire. **The database already exists** (Frankfurt, branch `production`): its tables and your account were created on 29/12/2026. You only need its connection string:
 
-1. Create a project. Choose a region in **Europe (Frankfurt)**, the same as the app.
-2. Click **Connect**, turn **Connection pooling off**, and copy the connection string.
-3. In the string, replace `sslmode=require` with `sslmode=verify-full`.
+1. Open the project on neon.com.
+2. Click **Connect**, leave **Connection pooling on** (the host name contains `-pooler`), and copy the connection string.
+
+The app uses the pooled address. Table updates use the same address without `-pooler`, by themselves.
+
+For a new database instead: create a project in **Europe (Frankfurt)**, the same region as the app, and copy its string the same way.
 
 The string contains the database password. Never put it in a file that goes to GitHub.
 
@@ -39,6 +42,8 @@ Neon free plan: 1 GB of storage (far more than this app needs), sleeps after 5 m
 Do **not** add `DATE_SIMULEE` online: it replaces today's date.
 
 ## 4. Create your account
+
+Skip this step if the account already exists (see step 2). It is also how you change the password.
 
 Do this from your computer, in the project folder (the free plan of Render has no terminal). Create a file named `.env.enligne` (Git ignores it) with:
 
@@ -63,6 +68,8 @@ To change the password later, do the same again. It also closes all open session
 The address is shown at the top of the service page on Render (`https://….onrender.com`). Log in.
 
 ## 6. Bring the data you already entered on your computer (optional)
+
+Your computer and Render can use the same Neon database: then there is nothing to move. This step is only for data kept in the local Docker database.
 
 1. On your computer: **Paramètres → Sauvegarde → Télécharger la sauvegarde**. Keep this first file as it is.
 2. If the example is loaded on your computer, remove it: `npm run exemple:supprimer`. Then download a second backup.
