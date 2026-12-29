@@ -74,7 +74,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 ## Backup and deployment (phase 8)
 - `gestion/sauvegarde.ts`: gzip JSON written by PostgreSQL, **without** account, sessions and failed logins. Restore checks version (format and last migration), tables and columns, then replaces everything in one transaction and resets the id sequences. A new table goes in `TABLES` (parents first); a test fails otherwise. A new migration makes older backups refused.
 - Screen: `parametres/sauvegarde`. Upload limit 8 MB (`next.config.ts`, under the 10 MB of the proxy).
-- `render.yaml` (free plan, Frankfurt) applies migrations in the build command. Guides: `docs/deployment.md`, `docs/guide-utilisateur.md`. Online account: `npm run compte:creer:enligne` with a temporary `.env.enligne`.
+- Render builds the `Dockerfile` (`render.yaml`: free plan, Frankfurt); migrations are applied each time the container starts. Guides: `docs/deployment.md`, `docs/guide-utilisateur.md`. Online account: `npm run compte:creer:enligne` with a temporary `.env.enligne`.
 
 ## Design (decided 29/12/2026)
 - The user's mockup: a Design canvas, "https://claude.ai/artifact/MoKDfy4tqPxL1oiqDerUWR". Theme tokens in `src/app/globals.css`, shared classes in `src/components/styles.ts` (one class per property: adding a second one to a finished string does not override it).
