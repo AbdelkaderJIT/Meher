@@ -198,6 +198,8 @@ test("opérations : glisser, monter, bloquer, supprimer", async ({ page }) => {
   await expect(ligne(page, 60)).toContainText("Bloquée");
 
   await page.getByRole("navigation", { name: "Onglets du projet" }).getByRole("link", { name: "Opérations" }).click();
+  // The Gantt has a "Tout ouvrir" too: wait until it is gone before opening the parts.
+  await expect(page.getByRole("navigation", { name: "Onglets du projet" }).getByRole("link", { name: "Opérations" })).toHaveAttribute("aria-current", "page");
   await toutOuvrir(page);
   await page.getByRole("button", { name: "Débloquer l’opération 60", exact: true }).click();
   await expect(ligne(page, 60)).toContainText("À faire");

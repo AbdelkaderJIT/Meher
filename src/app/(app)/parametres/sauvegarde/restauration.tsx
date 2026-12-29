@@ -68,7 +68,8 @@ export function Restauration() {
           </button>
         )}
       </div>
-      {enCours && <p role="status" className="text-sm">Un instant…</p>}
+      {/* The result can be drawn before the transition ends: never both. */}
+      {enCours && !etat.ok && !etat.erreur && <p role="status" className="text-sm">Un instant…</p>}
       <Message etat={etat} />
     </form>
   );
