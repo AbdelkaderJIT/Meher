@@ -9,6 +9,6 @@ export const onglet = (actif: boolean) =>
     actif ? "bg-bleu text-white hover:text-white" : "bg-white text-bleu hover:bg-bleu-pale"
   }`;
 /** A table as in the design: a white card, a dark line under the headings. */
-export const cadre = "overflow-x-auto rounded-lg border border-trait bg-white";
+export const cadre = "relative overflow-x-auto rounded-lg border border-trait bg-white";
 export const colonne = "border-b-2 border-encre px-4 py-3 text-left align-bottom text-sm font-semibold text-doux";
 export const titreSection = "text-2xl font-bold";

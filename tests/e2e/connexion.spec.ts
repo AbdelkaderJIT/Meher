@@ -9,7 +9,14 @@ async function connecter(page: Page, motDePasse = COMPTE_TEST.motDePasse) {
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
 
-const PAGES = [["/", "Tableau de bord"], ["/projets", "Projets"], ["/suivi", "Suivi du jour"], ["/charge", "Charge"], ["/parametres", "Paramètres"]] as const;
+// The address, the menu label and the title of the page.
+const PAGES = [
+  ["/", "Accueil", /en cours$/],
+  ["/projets", "Projets", "Projets"],
+  ["/charge", "Charge", "Tableau de charge"],
+  ["/suivi", "Suivi du jour", /\d{4}$/], // the day itself
+  ["/parametres", "Paramètres", "Paramètres"],
+] as const;
 
 test("sans connexion, tout est refusé", async ({ page, request, context }) => {
   for (const [adresse] of PAGES) {
@@ -25,9 +32,9 @@ test("sans connexion, tout est refusé", async ({ page, request, context }) => {
 
 test("connexion, menus en français, déconnexion", async ({ page, context }) => {
   await connecter(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
-  for (const [adresse, titre] of PAGES) {
-    await page.getByRole("navigation").getByRole("link", { name: titre }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /en cours$/ })).toBeVisible();
+  for (const [adresse, menu, titre] of PAGES) {
+    await page.getByRole("navigation").getByRole("link", { name: menu }).click();
     await expect(page.getByRole("heading", { level: 1, name: titre })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(adresse);
   }
@@ -50,7 +57,7 @@ test("les échecs des autres ne bloquent pas un navigateur déjà connecté", as
   const base = baseDeTest();
   await base.echecConnexion.createMany({ data: Array.from({ length: 60 }, (_, i) => ({ email: COMPTE_TEST.email, ip: `203.0.113.${i}` })) });
   await connecter(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /en cours$/ })).toBeVisible();
   await base.echecConnexion.deleteMany();
   await base.$disconnect();
 });

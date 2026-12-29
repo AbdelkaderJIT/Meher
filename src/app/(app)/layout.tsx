@@ -16,7 +16,7 @@ export default async function LayoutApplication({ children }: { children: React.
           <button className="min-h-11 font-semibold underline underline-offset-4 hover:no-underline">Se déconnecter</button>
         </form>
       </header>
-      <main className="mx-auto w-full max-w-[1360px] px-4 py-6 lg:px-10 lg:py-9">
+      <main className="mx-auto w-full max-w-[1360px] px-3 py-6 lg:px-10 lg:py-9">
         {simulee && (
           <p role="note" className="mb-5 rounded-md border-2 border-dashed border-orange bg-orange-pale px-4 py-2 text-sm">
             ⚠ Date simulée : {formatJour(simulee)}. Pour essayer l’exemple seulement : videz DATE_SIMULEE dans le fichier .env pour revenir à la vraie date.

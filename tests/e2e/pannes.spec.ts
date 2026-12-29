@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("Adresse e-mail").fill(COMPTE_TEST.email);
   await page.getByLabel("Mot de passe").fill(COMPTE_TEST.motDePasse);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /en cours$/ })).toBeVisible();
 });
 
 const couper = (page: Page) => page.route("**/*", (r) => (r.request().method() === "POST" ? r.abort() : r.continue()));
@@ -52,7 +52,7 @@ test("formulaire : le message s’affiche et la saisie reste", async ({ page }) 
 });
 
 test("boutons, affectation et glisser d’une opération", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 }); // the messages push the rows down
+  await page.setViewportSize({ width: 1280, height: 2600 }); // the messages push the rows down
   await ouvrirProjet(page, "Opérations");
   await couper(page);
   const ligne = page.locator('tr[data-numero="10"]');

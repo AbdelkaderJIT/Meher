@@ -56,7 +56,7 @@ interface Props {
 }
 
 const petit = "min-h-9 rounded-md border border-bord bg-white px-2 text-xs font-semibold hover:bg-slate-100 disabled:opacity-40";
-const caseCellule = "border-b border-trait-leger px-1.5 py-2 align-top xl:px-3";
+const caseCellule = "border-b border-trait-leger px-1 py-2 align-top xl:px-3";
 const TEINTES = { A_FAIRE: "gris", EN_COURS: "bleu", TERMINEE: "vert", BLOQUEE: "rouge" } as const;
 
 /** Workers and machine of a row, saved as soon as they are picked. */
@@ -105,7 +105,7 @@ function Affectation({ o, ouvriers, machines }: { o: LigneOperation; ouvriers: C
       <td className={caseCellule}>
         <select
           aria-label={`Machine de l’opération ${o.numero}`}
-          className="min-h-9 w-24 rounded-md border border-bord bg-white px-1 xl:w-40"
+          className="min-h-9 w-20 rounded-md border border-bord bg-white px-0.5 xl:w-40"
           value={machineId ?? ""}
           disabled={enCours}
           onChange={(e) => {
@@ -205,7 +205,7 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers, lec
             <table className="w-full border-separate border-spacing-0 text-left text-xs xl:text-sm">
               <thead>
                 <tr>
-                  {colonnes.map((t) => <th key={t} scope="col" className={`${colonne} px-1.5 text-xs xl:px-3`}>{t}</th>)}
+                  {colonnes.map((t) => <th key={t} scope="col" className={`${colonne} px-1 text-xs xl:px-3 ${t === "Réel" ? "hidden xl:table-cell" : ""}`}>{t}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -257,13 +257,17 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers, lec
                         ) : (
                           <Affectation o={o} ouvriers={ouvriers} machines={machines} />
                         )}
-                        <td className={`${caseCellule} whitespace-nowrap tabular-nums`}>{formatNombre(o.heuresPrevues)} h</td>
-                        <td className={`${caseCellule} whitespace-nowrap tabular-nums`}>{o.reelles === "0" ? "" : `${o.reelles} h`}</td>
+                        <td className={`${caseCellule} whitespace-nowrap tabular-nums`}>
+                          {formatNombre(o.heuresPrevues)} h
+                          {/* No room for a column of its own on a tablet. */}
+                          {o.reelles !== "0" && <span className="block text-xs text-doux xl:hidden">réel {o.reelles} h</span>}
+                        </td>
+                        <td className={`${caseCellule} hidden whitespace-nowrap tabular-nums xl:table-cell`}>{o.reelles === "0" ? "" : `${o.reelles} h`}</td>
                         <td className={`${caseCellule} font-semibold tabular-nums`}>
                           {o.debut}
                           <span className="block">{o.fin}</span>
                         </td>
-                        <td className={`${caseCellule} whitespace-nowrap`}>
+                        <td className={`${caseCellule} whitespace-nowrap [&>span]:px-1.5 xl:[&>span]:px-3`}>
                           <Pastille teinte={TEINTES[o.statut]}>
                             {o.statut === "BLOQUEE" && "⛔ "}
                             {STATUTS_OPERATION[o.statut]}
@@ -271,13 +275,13 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers, lec
                         </td>
                         {!lectureSeule && (
                           <td className={caseCellule}>
-                            <div className="grid w-36 grid-cols-2 gap-1 xl:w-44">
+                            <div className="grid w-24 gap-1 xl:w-44 xl:grid-cols-2">
                               <BoutonAction className={petit} libelle={`Monter l’opération ${o.numero}`} disabled={i === 0} action={deplacerOperation.bind(null, o.id, "haut")}>↑</BoutonAction>
                               <BoutonAction className={petit} libelle={`Descendre l’opération ${o.numero}`} disabled={i === operations.length - 1} action={deplacerOperation.bind(null, o.id, "bas")}>↓</BoutonAction>
                               <button type="button" className={petit} aria-label={`Modifier l’opération ${o.numero}`} onClick={() => setModifiee(o.id)}>Modifier</button>
                               <BoutonAction className={petit} libelle={`Supprimer l’opération ${o.numero}`} confirmation={suppression(o)} action={supprimerOperation.bind(null, o.id)}>Supprimer</BoutonAction>
                               {o.statut !== "TERMINEE" && (
-                                <BoutonAction className={`${petit} col-span-2`} libelle={`${o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"} l’opération ${o.numero}`} action={bloquerOperation.bind(null, o.id, o.statut !== "BLOQUEE")}>
+                                <BoutonAction className={`${petit} xl:col-span-2`} libelle={`${o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"} l’opération ${o.numero}`} action={bloquerOperation.bind(null, o.id, o.statut !== "BLOQUEE")}>
                                   {o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"}
                                 </BoutonAction>
                               )}

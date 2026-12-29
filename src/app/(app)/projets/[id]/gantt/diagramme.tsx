@@ -101,7 +101,7 @@ export function Diagramme({ jours, aujourdhui, lignes }: Props) {
         )}
       </section>
 
-      <div className="max-h-[75vh] overflow-auto rounded-lg border border-trait bg-white">
+      <div className="relative max-h-[75vh] overflow-auto rounded-lg border border-trait bg-white">
         <table aria-label="Diagramme de Gantt" className="w-full border-separate border-spacing-0">
           <thead className="sticky top-0 z-20 bg-white">
             <tr>

@@ -17,12 +17,21 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("Adresse e-mail").fill(COMPTE_TEST.email);
   await page.getByLabel("Mot de passe").fill(COMPTE_TEST.motDePasse);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /en cours$/ })).toBeVisible();
 });
 
 const ouvrirJour = async (page: Page, jour?: string) => {
   await page.goto(jour ? `/suivi?jour=${jour}` : "/suivi");
-  await expect(page.getByRole("heading", { level: 1, name: "Suivi du jour" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /\d{4}$/ })).toBeVisible();
+  await toutDetailler(page);
+};
+/** Each worker is shown in one summary until the lines are opened. */
+const toutDetailler = async (page: Page) => {
+  await expect(async () => {
+    const tout = page.getByRole("button", { name: "Tout détailler" });
+    if (await tout.isVisible()) await tout.click();
+    await expect(page.getByRole("button", { name: "Tout replier" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
 };
 const etat = (page: Page, texte: string) => expect(page.getByRole("heading", { level: 2 }).getByText(texte, { exact: true })).toBeVisible();
 const ligne = (page: Page, ouvrier: string, numero: number) => page.locator(`tr[data-ouvrier="${ouvrier}"][data-operation="${numero}"]`);
@@ -136,6 +145,7 @@ test("aujourd’hui : nouveau reste, travail non prévu ; demain : lecture seule
 
   await page.getByRole("link", { name: "Jour suivant →" }).click();
   await etat(page, "À venir");
+  await toutDetailler(page);
   await expect(page.getByRole("button", { name: /Valider|Enregistrer/ })).toHaveCount(0);
   await expect(ligne(page, "Soudeur 1", 60)).toBeVisible();
 });
