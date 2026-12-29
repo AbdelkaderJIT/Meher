@@ -260,3 +260,9 @@ export function resumeDuJour(activite: Activite, jour: Jour) {
   const perdues = activite.operations.flatMap((o) => o.saisies).filter((s) => s.jour.startsWith(mois) && s.jour <= jour).reduce((t, s) => t + s.heuresPerdues, 0);
   return { ouvert, auTravail, absents: ouvert ? absents : 0, sansOperation: ouvert ? libres : 0, perdues: arrondir(perdues) };
 }
+
+/** "001" for "P-2027-001", unless two projects would then look the same. */
+export function etiquettesProjets(numeros: string[]): string[] {
+  const court = (numero: string) => numero.split("-").at(-1)!;
+  return numeros.map((n) => (numeros.filter((x) => court(x) === court(n)).length > 1 ? n : court(n)));
+}

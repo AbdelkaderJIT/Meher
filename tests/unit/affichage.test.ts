@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resumeDuJour, type Activite, type OperationActivite } from "@/lib/charge";
+import { etiquettesProjets, resumeDuJour, type Activite, type OperationActivite } from "@/lib/charge";
 import { formatJourAbrege, formatJourCourt } from "@/lib/dates";
 
 describe("dates as the design writes them", () => {
@@ -48,5 +48,14 @@ describe("the day in numbers", () => {
   it("counts nobody as without work on a day the workshop is closed", () => {
     const r = resumeDuJour(activite, "2027-01-16");
     expect([r.ouvert, r.auTravail, r.sansOperation]).toEqual([false, 0, 0]);
+  });
+});
+
+describe("short project labels", () => {
+  it("keeps the number after the last dash when no other project has it", () => {
+    expect(etiquettesProjets(["P-2027-001", "P-2027-002", "ESSAI"])).toEqual(["001", "002", "ESSAI"]);
+  });
+  it("keeps the whole number when the short one would name two projects", () => {
+    expect(etiquettesProjets(["P-2027-001", "P-2028-001"])).toEqual(["P-2027-001", "P-2028-001"]);
   });
 });

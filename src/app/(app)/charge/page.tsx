@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnTete, EtatVide } from "@/components/page";
-import { bouton, champ, etiquette } from "@/components/styles";
+import { bouton, champ, etiquette, onglet } from "@/components/styles";
 import { lundi, premiereSemaine, quiFaitQuoi, tableauCharge } from "@/lib/charge";
-import { aujourdhui, estJourSaisi, formatJour } from "@/lib/dates";
+import { aujourdhui, estJourSaisi, formatJour, formatJourCourt, formatJourLong } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { formatNombre } from "@/lib/formats";
 import { lireAtelier } from "@/lib/gestion/charge";
@@ -19,7 +19,7 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
   await exigerUtilisateur();
   const recherche = await searchParams;
   const jour = aujourdhui();
-  const { activite, joursAValider } = await lireAtelier(db(), jour);
+  const { activite, joursAValider, projets } = await lireAtelier(db(), jour);
 
   const vue = recherche.vue === "qui" ? "qui" : "charge";
   const projet = activite.projets.find((p) => String(p.id) === recherche.projet);
@@ -40,30 +40,34 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
   const vide = premiereSemaine(activite, projet?.id) === null;
   const charge = tableauCharge(activite, { depuis, projetId: projet?.id });
 
+  const urgents = new Set(projets.filter((p) => p.priorite === "URGENTE").map((p) => p.numero));
+  const titrePeriode =
+    periode === "jour"
+      ? formatJourLong(date)
+      : periode === "semaine"
+        ? `Semaine du ${formatJourCourt(jours.jours[0] ?? lundi(date), jour)}`
+        : new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(date));
+
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <EnTete titre="Charge" />
-        {/* All projects, from the week and for the period shown. A plain link: <Link> could fetch the file in advance. */}
-        <a href={`/charge/export?${new URLSearchParams({ depuis, periode, date })}`} className={bouton}>Exporter en Excel</a>
-      </div>
-      <nav aria-label="Vues de la charge" className="mb-4 flex flex-wrap gap-2">
-        {([["charge", "Tableau de charge"], ["qui", "Qui fait quoi"]] as const).map(([v, nom]) => (
-          <Link
-            key={v}
-            href={adresse({ vue: v })}
-            aria-current={vue === v ? "page" : undefined}
-            className={`rounded-md border px-3 py-2 text-sm ${vue === v ? "border-marine-900 bg-marine-900 font-semibold text-white underline underline-offset-4" : "border-slate-400 bg-white hover:bg-slate-200"}`}
-          >
+      <EnTete
+        surtitre={projet ? `Projet ${projet.numero}` : "Tous les projets"}
+        titre={vue === "qui" ? "Qui fait quoi" : "Tableau de charge"}
+        // All projects, from the week and for the period shown. A plain link: <Link> could fetch the file in advance.
+        actions={<a href={`/charge/export?${new URLSearchParams({ depuis, periode, date })}`} className={`${bouton} min-h-15 text-lg`}>Exporter en Excel</a>}
+      />
+      <nav aria-label="Vues de la charge" className="mb-6 flex flex-wrap gap-2">
+        {([["charge", "Charge par semaine"], ["qui", "Qui fait quoi"]] as const).map(([v, nom]) => (
+          <Link key={v} href={adresse({ vue: v })} aria-current={vue === v ? "page" : undefined} className={onglet(vue === v)}>
             {nom}
           </Link>
         ))}
       </nav>
 
       {/* The key resets the fields when a link changes the address. */}
-      <form key={adresse({ depuis, periode, date })} method="get" aria-label="Filtres" className="mb-4 flex flex-wrap items-end gap-3">
+      <form key={adresse({ depuis, periode, date })} method="get" aria-label="Filtres" className="mb-5 flex flex-wrap items-end gap-3">
         <input type="hidden" name="vue" value={vue} />
-        <label className={`${etiquette} w-56`}>
+        <label className={`${etiquette} w-60`}>
           Projet
           <select name="projet" defaultValue={projet?.id ?? ""} className={champ}>
             <option value="">Tous les projets</option>
@@ -74,49 +78,59 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
           <>
             <input type="hidden" name="projetAffiche" value={projet?.id ?? ""} />
             <input type="hidden" name="depuisAffiche" value={depuis} />
-            <label className={`${etiquette} w-44`}>À partir du<input type="date" name="depuis" defaultValue={depuis} className={champ} /></label>
+            <label className={`${etiquette} w-52`}>À partir du<input type="date" name="depuis" defaultValue={depuis} className={champ} /></label>
           </>
         ) : (
           <>
-            <label className={`${etiquette} w-36`}>
-              Période
-              <select name="periode" defaultValue={periode} className={champ}>
-                {Object.entries(PERIODES).map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}
-              </select>
-            </label>
-            <label className={`${etiquette} w-44`}>Date<input type="date" name="date" defaultValue={date} className={champ} /></label>
+            <input type="hidden" name="periode" value={periode} />
+            <label className={`${etiquette} w-52`}>Date<input type="date" name="date" defaultValue={date} className={champ} /></label>
           </>
         )}
         <button className={bouton}>Afficher</button>
       </form>
 
-      {charge.estimation && <p className="mb-2 font-medium">Estimation : ce projet n’est pas lancé, personne n’est encore occupé par lui.</p>}
+      {charge.estimation && <p className="mb-3 font-bold">Estimation : ce projet n’est pas lancé, personne n’est encore occupé par lui.</p>}
       {joursAValider.length > 0 && (
-        <p className="mb-2 text-sm text-slate-600">Les jours passés non validés ({joursAValider.length}) sont comptés comme prévus.</p>
+        <p className="mb-3 text-sm text-doux">Les jours passés non validés ({joursAValider.length}) sont comptés comme prévus.</p>
       )}
       {charge.sansDate > 0 && (
-        <p className="mb-2 rounded-md border border-amber-600 bg-amber-100 px-3 py-2 text-sm">
+        <p className="mb-3 rounded-md border border-orange bg-orange-pale px-4 py-3 text-sm">
           ⚠ {formatNombre(charge.sansDate)} h sans date (opérations bloquées ou projet en pause) ne sont pas comptées.
         </p>
       )}
 
       {vue === "qui" ? (
         <>
-          <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
-            <Link href={adresse({ periode, date: jours.avant })} className={bouton}>← Précédent</Link>
-            <Link href={adresse({ periode, date: jours.apres })} className={bouton}>Suivant →</Link>
-            <span className="text-slate-600">Jours validés : heures enregistrées. Autres jours : heures prévues.</span>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold first-letter:uppercase">{titrePeriode}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href={adresse({ periode, date: jours.avant })} className={bouton}>← Précédent</Link>
+              <nav aria-label="Période" className="flex gap-2">
+                {Object.entries(PERIODES).map(([v, nom]) => (
+                  <Link key={v} href={adresse({ periode: v, date })} aria-current={periode === v ? "true" : undefined} className={periode === v ? `${bouton} bg-encre text-white hover:bg-encre hover:text-white` : bouton}>
+                    {nom}
+                  </Link>
+                ))}
+              </nav>
+              <Link href={adresse({ periode, date: jours.apres })} className={bouton}>Suivant →</Link>
+            </div>
           </div>
-          <QuiFaitQuoi tableau={quiFaitQuoi(activite, { jours: jours.jours, projetId: projet?.id })} court={periode === "mois"} />
+          <p className="mb-3 text-sm text-doux">Jours validés : heures enregistrées. Autres jours : heures prévues.</p>
+          <QuiFaitQuoi
+            tableau={quiFaitQuoi(activite, { jours: jours.jours, projetId: projet?.id })}
+            periode={periode}
+            projets={activite.projets.map((p) => ({ numero: p.numero, urgent: urgents.has(p.numero) }))}
+            aujourdhui={jour}
+          />
         </>
       ) : vide ? (
         <EtatVide titre="Aucune charge à afficher">La charge des ouvriers et des machines apparaîtra ici dès qu’un projet sera lancé.</EtatVide>
       ) : (
         <>
-          <p className="mb-2 text-sm text-slate-600">
+          <p className="mb-3 text-sm text-doux">
             Heures occupées (temps perdu compris) sur les heures disponibles après les congés et les jours fermés, à partir du {formatJour(depuis)}.
           </p>
-          <Tableau charge={charge} />
+          <Tableau charge={charge} heuresParSemaine={Math.round(activite.joursOuvres.length * activite.heuresParJour * 100) / 100} />
         </>
       )}
     </>
