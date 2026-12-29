@@ -44,7 +44,7 @@ export function PoigneeGlisser({ id, numero, placer }: Props) {
       >
         ⠿
       </button>
-      {etat.erreur && <span role="alert" className="text-red-800">{etat.erreur}</span>}
+      {etat.erreur && <span role="alert" className="font-bold text-rouge">{etat.erreur}</span>}
     </>
   );
 }

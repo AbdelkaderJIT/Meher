@@ -2,7 +2,7 @@
 import { Fragment, useState } from "react";
 import { BoutonAction, Formulaire } from "@/components/formulaire";
 import { PoigneeGlisser } from "@/components/poignee-glisser";
-import { carte, champ, etiquette } from "@/components/styles";
+import { cadre, carte, champ, colonne, etiquette } from "@/components/styles";
 import { formatNombre } from "@/lib/formats";
 import { actualiserTemps, deplacerOperation, enregistrerOperation, placerOperation, supprimerOperation } from "../actions";
 
@@ -81,11 +81,11 @@ export function Operations({ modeleId, operations, metiers, machines }: Props) {
       <datalist id="pieces">{[...new Set(operations.map((o) => o.piece))].map((p) => <option key={p} value={p} />)}</datalist>
 
       {operations.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white">
+        <div className={cadre}>
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-200">
+            <thead>
               <tr>
-                {["N°", "Opération", "Métier", "Heures", "Après", "Machine", "Matière", "Actions"].map((t) => <th key={t} scope="col" className="px-1.5 py-2 font-semibold xl:px-2">{t}</th>)}
+                {["N°", "Opération", "Métier", "Heures", "Après", "Machine", "Matière", "Actions"].map((t) => <th key={t} scope="col" className={`${colonne} px-1.5 text-xs xl:px-2`}>{t}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -95,11 +95,11 @@ export function Operations({ modeleId, operations, metiers, machines }: Props) {
                   <Fragment key={o.id}>
                     {(avant?.ensemble !== o.ensemble || avant.piece !== o.piece) && (
                       <tr className="border-t border-slate-300 bg-slate-100">
-                        <th colSpan={8} scope="colgroup" className="px-1.5 py-1.5 xl:px-2 font-semibold">{o.ensemble} — {o.piece}</th>
+                        <th colSpan={8} scope="colgroup" className="px-1.5 py-2 text-left font-bold xl:px-2">{o.ensemble} — {o.piece}</th>
                       </tr>
                     )}
                     {enCours === o.id ? (
-                      <tr className="border-t border-slate-200 bg-amber-50">
+                      <tr className="border-t border-trait-leger bg-jour">
                         <td colSpan={8} className="p-3">
                           <Formulaire titre={`Modifier l’opération ${o.numero}`} action={enregistrerOperation.bind(null, modeleId, o.id)} annuler={() => setEnCours(null)} apresSucces={() => setEnCours(null)}>
                             {champsOperation(o)}
@@ -154,7 +154,7 @@ export function Operations({ modeleId, operations, metiers, machines }: Props) {
       )}
 
       <div className={`${carte} mt-3`}>
-        <p className="mb-2 font-medium">Ajouter une opération</p>
+        <p className="mb-3 text-lg font-bold">Ajouter une opération</p>
         {/* A new key empties the fields; ensemble, pièce, métier and machine are proposed again. */}
         <Formulaire key={dernierAjout} titre="Ajouter une opération" envoyer="Ajouter" action={enregistrerOperation.bind(null, modeleId, null)}>
           {champsOperation({ numero: prochain, ensemble: derniere?.ensemble, piece: derniere?.piece, metierId: derniere?.metierId })}

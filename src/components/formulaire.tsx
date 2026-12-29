@@ -5,8 +5,8 @@ import { appeler } from "./appeler";
 import { bouton, boutonPrincipal } from "./styles";
 
 export function Message({ etat }: { etat: Resultat }) {
-  if (etat.erreur) return <p role="alert" className="w-full rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{etat.erreur}</p>;
-  if (etat.ok) return <p role="status" className="w-full text-sm font-medium text-green-800">{etat.ok}</p>;
+  if (etat.erreur) return <p role="alert" className="w-full rounded-md border border-rouge bg-rouge-leger px-3 py-2 text-sm font-bold text-rouge-fonce">{etat.erreur}</p>;
+  if (etat.ok) return <p role="status" className="w-full text-sm font-bold text-vert-fonce">{etat.ok}</p>;
   return null;
 }
 

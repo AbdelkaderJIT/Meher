@@ -12,12 +12,12 @@ import { Saisie } from "./saisie";
 export const metadata: Metadata = { title: "Suivi du jour" };
 
 const ETATS = {
-  VALIDEE: ["✓ Validée", "border-green-700 bg-green-50 text-green-900"],
-  A_VALIDER: ["À valider", "border-amber-600 bg-amber-50"],
-  EN_ATTENTE: ["En attente", "border-slate-500 bg-slate-100"],
-  FUTUR: ["À venir", "border-slate-500 bg-slate-100"],
-  NON_OUVRE: ["Jour non travaillé", "border-slate-500 bg-slate-200"],
-  HORS_SUIVI: ["Hors suivi", "border-slate-500 bg-slate-100"],
+  VALIDEE: ["✓ Validée", "border-vert bg-vert-pale text-vert-fonce"],
+  A_VALIDER: ["À valider", "border-orange bg-orange-pale"],
+  EN_ATTENTE: ["En attente", "border-bord bg-white"],
+  FUTUR: ["À venir", "border-bord bg-white"],
+  NON_OUVRE: ["Jour non travaillé", "border-bord bg-slate-200"],
+  HORS_SUIVI: ["Hors suivi", "border-bord bg-white"],
 } as const;
 
 export default async function PageSuivi({ searchParams }: { searchParams: Promise<{ jour?: string }> }) {
@@ -58,7 +58,7 @@ export default async function PageSuivi({ searchParams }: { searchParams: Promis
           {premier !== j.date && (
             <>
               {" "}
-              <Link href={lien(premier!)} className="font-medium underline underline-offset-4">Ouvrir le {formatJour(premier!)}</Link>
+              <Link href={lien(premier!)} className="font-bold underline underline-offset-4">Ouvrir le {formatJour(premier!)}</Link>
             </>
           )}
         </p>
@@ -66,7 +66,7 @@ export default async function PageSuivi({ searchParams }: { searchParams: Promis
       {j.etat === "EN_ATTENTE" && (
         <p className="mb-4 text-doux">
           Les jours se valident dans l’ordre : validez d’abord le{" "}
-          <Link href={lien(j.prochain!)} className="font-medium underline underline-offset-4">{formatJour(j.prochain!)}</Link>. En attendant, voici ce qui est prévu.
+          <Link href={lien(j.prochain!)} className="font-bold underline underline-offset-4">{formatJour(j.prochain!)}</Link>. En attendant, voici ce qui est prévu.
         </p>
       )}
       {j.etat === "FUTUR" && <p className="mb-4 text-doux">Ce qui est prévu, si les jours d’ici là se passent comme prévu.</p>}

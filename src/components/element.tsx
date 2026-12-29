@@ -20,7 +20,7 @@ export function Element({ nom, details, actif, activer, supprimer, confirmation,
       <div className="min-w-48 flex-1">
         <p className="text-lg font-bold">
           {nom}
-          {actif === false && <span className="ml-2 rounded border border-slate-500 bg-slate-200 px-2 py-0.5 text-xs font-medium">Désactivé</span>}
+          {actif === false && <span className="ml-2 rounded border border-bord bg-slate-200 px-2 py-0.5 text-xs font-bold">Désactivé</span>}
         </p>
         {details && <div className="text-sm text-slate-600">{details}</div>}
       </div>
@@ -30,7 +30,7 @@ export function Element({ nom, details, actif, activer, supprimer, confirmation,
       </div>
       {children && (
         <details className="w-full">
-          <summary className="cursor-pointer text-sm font-medium underline underline-offset-4">Modifier</summary>
+          <summary className="text-sm font-bold underline underline-offset-4">Modifier</summary>
           <div className="mt-3">{children}</div>
         </details>
       )}

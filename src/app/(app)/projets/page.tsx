@@ -74,7 +74,7 @@ export default async function PageProjets({ searchParams }: { searchParams: Rech
         </EtatVide>
       ) : (
         <div className={cadre}>
-          <table className="w-full text-left text-sm">
+          <table className="w-full border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child>*]:border-b-0">
             <thead>
               <tr>{["Projet", "Client", "Priorité", "Statut", "Fin prévue aujourd’hui", "Livraison promise", "Écart à la promesse"].map((t) => <th key={t} scope="col" className={`${colonne} px-3`}>{t}</th>)}</tr>
             </thead>
@@ -84,22 +84,22 @@ export default async function PageProjets({ searchParams }: { searchParams: Rech
                 const promise = p.livraisonPromise && depuisBase(p.livraisonPromise);
                 const retard = r?.fin && promise ? calendrier.ecart(promise, r.fin) : null;
                 return (
-                  <tr key={p.id} className="border-t border-trait-leger">
-                    <th scope="row" className="px-2 py-2 font-semibold">
-                      <Link href={`/projets/${p.id}`} className="underline underline-offset-4">{p.numero}</Link>
-                      {p.modele && <span className="block text-xs font-normal text-slate-600">{p.modele.nom}</span>}
+                  <tr key={p.id}>
+                    <th scope="row" className="border-b border-trait-leger px-3 py-3 font-bold">
+                      <Link href={`/projets/${p.id}`} className="text-lg underline underline-offset-4">{p.numero}</Link>
+                      {p.modele && <span className="block text-xs font-normal text-doux">{p.modele.nom}</span>}
                     </th>
-                    <td className="px-2 py-2">{p.client}</td>
-                    <td className="px-2 py-2">{PRIORITES[p.priorite]}</td>
-                    <td className="px-2 py-2">{STATUTS_PROJET[p.statut]}</td>
-                    <td className="px-2 py-2 tabular-nums">
+                    <td className="border-b border-trait-leger px-3 py-3">{p.client}</td>
+                    <td className="border-b border-trait-leger px-3 py-3">{PRIORITES[p.priorite]}</td>
+                    <td className="border-b border-trait-leger px-3 py-3">{STATUTS_PROJET[p.statut]}</td>
+                    <td className="border-b border-trait-leger px-3 py-3 tabular-nums">
                       {r?.aConfirmer ? "à confirmer" : r?.fin ? formatJour(r.fin) : "—"}
-                      {r?.estimation && <span className="block text-xs text-slate-600">estimation</span>}
-                      {r?.provisoire && !r.aConfirmer && <span className="block text-xs text-slate-600">provisoire</span>}
-                      {r?.nonFiable && <span className="block text-xs text-amber-800">⚠ date non fiable</span>}
+                      {r?.estimation && <span className="block text-xs text-doux">estimation</span>}
+                      {r?.provisoire && !r.aConfirmer && <span className="block text-xs text-doux">provisoire</span>}
+                      {r?.nonFiable && <span className="block text-xs text-rouge">⚠ date non fiable</span>}
                     </td>
-                    <td className="px-2 py-2 tabular-nums">{promise ? formatJour(promise) : "—"}</td>
-                    <td className={`px-2 py-2 ${retard !== null && retard > 0 ? "font-semibold text-red-800" : ""}`}>
+                    <td className="border-b border-trait-leger px-3 py-3 tabular-nums">{promise ? formatJour(promise) : "—"}</td>
+                    <td className={`border-b border-trait-leger px-3 py-3 ${retard !== null && retard > 0 ? "font-bold text-rouge" : ""}`}>
                       {retard !== null && retard > 0 && "⚠ "}
                       {texteRetard(retard)}
                     </td>

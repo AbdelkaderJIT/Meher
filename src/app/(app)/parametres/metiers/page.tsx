@@ -10,7 +10,7 @@ import { activerMetier, enregistrerMetier, supprimerMetier } from "../actions";
 export const metadata: Metadata = { title: "Métiers" };
 
 const necessite = (coche: boolean) => (
-  <label className="flex items-center gap-2 py-2 text-sm font-medium">
+  <label className="flex items-center gap-2 py-2 text-sm font-semibold">
     <input type="checkbox" name="necessiteOuvrier" defaultChecked={coche} className="size-5" />
     Nécessite un ouvrier
   </label>

@@ -17,7 +17,7 @@ export function FormulaireConnexion() {
         <input name="motDePasse" placeholder="Votre mot de passe" type="password" autoComplete="current-password" required className={champ} />
       </label>
       {etat.erreur && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{etat.erreur}</p>
+        <p role="alert" className="rounded-md border border-rouge bg-rouge-leger px-3 py-2 text-sm font-bold text-rouge-fonce">{etat.erreur}</p>
       )}
       <button disabled={enCours} className={`${boutonPrincipal} w-full`}>
         {enCours ? "Connexion…" : "Se connecter"}
