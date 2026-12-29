@@ -18,11 +18,11 @@ export default async function PageCauses() {
       aide="Elles sont proposées quand vous saisissez des heures perdues."
       vide="Aucune cause"
       nombre={causes.length}
-      ajout={<Formulaire titre="Ajouter une cause" envoyer="Ajouter" vider action={enregistrerCause.bind(null, null)}><ChampNom /></Formulaire>}
+      ajout={<Formulaire titre="Ajouter une cause" envoyer="Ajouter" vider action={enregistrerCause.bind(null, null)}><ChampNom aide="Cause d’un arrêt" /></Formulaire>}
     >
       {causes.map((c) => (
         <Element key={c.id} nom={c.nom} actif={c.actif} activer={activerCause.bind(null, c.id, !c.actif)} supprimer={supprimerCause.bind(null, c.id)}>
-          <Formulaire titre={`Modifier ${c.nom}`} action={enregistrerCause.bind(null, c.id)}><ChampNom valeur={c.nom} /></Formulaire>
+          <Formulaire titre={`Modifier ${c.nom}`} action={enregistrerCause.bind(null, c.id)}><ChampNom aide="Cause d’un arrêt" valeur={c.nom} /></Formulaire>
         </Element>
       ))}
     </Rubrique>

@@ -33,7 +33,7 @@ export default async function PageModele({ params }: { params: Promise<{ id: str
       <details className={carte}>
         <summary className="cursor-pointer font-medium">Renommer le modèle</summary>
         <div className="mt-3">
-          <Formulaire titre="Renommer le modèle" action={renommerModele.bind(null, modele.id)}><ChampNom valeur={modele.nom} /></Formulaire>
+          <Formulaire titre="Renommer le modèle" action={renommerModele.bind(null, modele.id)}><ChampNom aide="Chaudière type" valeur={modele.nom} /></Formulaire>
         </div>
       </details>
       <section>

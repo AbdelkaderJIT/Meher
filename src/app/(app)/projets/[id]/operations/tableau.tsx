@@ -132,19 +132,19 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
 
   const champsOperation = (o: Partial<LigneOperation>) => (
     <>
-      <label className={`${etiquette} w-20`}>N°<input name="numero" inputMode="numeric" required defaultValue={o.numero} className={champ} /></label>
-      <label className={`${etiquette} w-52`}>Ensemble<input name="ensemble" list="ensembles" required maxLength={100} defaultValue={o.ensemble} className={champ} /></label>
-      <label className={`${etiquette} w-52`}>Pièce<input name="piece" list="pieces" required maxLength={100} defaultValue={o.piece} className={champ} /></label>
-      <label className={`${etiquette} min-w-64 flex-1`}>Opération<input name="nom" required maxLength={200} defaultValue={o.nom} className={champ} /></label>
+      <label className={`${etiquette} w-24`}>N°<input name="numero" placeholder="Unique" inputMode="numeric" required defaultValue={o.numero} className={champ} /></label>
+      <label className={`${etiquette} w-52`}>Ensemble<input name="ensemble" placeholder="Partie de la chaudière" list="ensembles" required maxLength={100} defaultValue={o.ensemble} className={champ} /></label>
+      <label className={`${etiquette} w-52`}>Pièce<input name="piece" placeholder="Pièce de cet ensemble" list="pieces" required maxLength={100} defaultValue={o.piece} className={champ} /></label>
+      <label className={`${etiquette} min-w-64 flex-1`}>Opération<input name="nom" placeholder="Travail à faire sur la pièce" required maxLength={200} defaultValue={o.nom} className={champ} /></label>
       <label className={`${etiquette} w-48`}>
         Métier
         <select name="metierId" required defaultValue={o.metierId ?? ""} className={champ}>
-          <option value="" disabled>Choisir…</option>
+          <option value="" disabled>Choisir le métier…</option>
           {metiers.filter((m) => m.actif || m.id === o.metierId).map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}
         </select>
       </label>
-      <label className={`${etiquette} w-32`}>Heures prévues<input name="heuresPrevues" inputMode="decimal" required defaultValue={o.heuresPrevues === undefined ? "" : formatNombre(o.heuresPrevues)} className={champ} /></label>
-      <label className={`${etiquette} w-32`}>Après<input name="apres" placeholder="10, 20" defaultValue={o.apres?.join(", ")} className={champ} /></label>
+      <label className={`${etiquette} w-40`}>Heures prévues<input name="heuresPrevues" placeholder="Total en heures" inputMode="decimal" required defaultValue={o.heuresPrevues === undefined ? "" : formatNombre(o.heuresPrevues)} className={champ} /></label>
+      <label className={`${etiquette} w-52`}>Après<input name="apres" placeholder="N° à finir avant : 10, 20" defaultValue={o.apres?.join(", ")} className={champ} /></label>
       <label className={`${etiquette} w-48`}>
         Machine
         <select name="machineId" defaultValue={o.machineId ?? ""} className={champ}>
@@ -152,9 +152,9 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
           {machines.filter((m) => m.actif || m.id === o.machineId).map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}
         </select>
       </label>
-      <label className={`${etiquette} w-44`}>Matière<input name="matiere" maxLength={200} defaultValue={o.matiere} className={champ} /></label>
-      <label className={`${etiquette} w-36`}>N° de plan<input name="numeroPlan" maxLength={50} defaultValue={o.numeroPlan} className={champ} /></label>
-      <label className={`${etiquette} min-w-64 flex-1`}>Remarques<input name="remarques" maxLength={1000} defaultValue={o.remarques} className={champ} /></label>
+      <label className={`${etiquette} w-44`}>Matière<input name="matiere" placeholder="Matériau utilisé" maxLength={200} defaultValue={o.matiere} className={champ} /></label>
+      <label className={`${etiquette} w-36`}>N° de plan<input name="numeroPlan" placeholder="Réf. du dessin" maxLength={50} defaultValue={o.numeroPlan} className={champ} /></label>
+      <label className={`${etiquette} min-w-64 flex-1`}>Remarques<input name="remarques" placeholder="Note libre, facultative" maxLength={1000} defaultValue={o.remarques} className={champ} /></label>
       <fieldset className="w-full">
         <legend className={etiquette}>Ouvriers</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">

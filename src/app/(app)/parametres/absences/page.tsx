@@ -28,14 +28,14 @@ export default async function PageAbsences() {
           <label className={etiquette}>
             Ouvrier ou machine
             <select name="cible" required defaultValue="" className={champ}>
-              <option value="" disabled>Choisir…</option>
+              <option value="" disabled>Choisir qui est absent…</option>
               <optgroup label="Ouvriers">{ouvriers.map((o) => <option key={o.id} value={`ouvrier:${o.id}`}>{o.nom}</option>)}</optgroup>
               <optgroup label="Machines">{machines.map((m) => <option key={m.id} value={`machine:${m.id}`}>{m.nom}</option>)}</optgroup>
             </select>
           </label>
           <label className={etiquette}>Du<input type="date" name="debut" required className={champ} /></label>
           <label className={etiquette}>Au<input type="date" name="fin" required className={champ} /></label>
-          <label className={etiquette}>Motif<input name="motif" maxLength={200} className={champ} /></label>
+          <label className={etiquette}>Motif<input name="motif" placeholder="Raison, ex. congé" maxLength={200} className={champ} /></label>
         </Formulaire>
       }
     >

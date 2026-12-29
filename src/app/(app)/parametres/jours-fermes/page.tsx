@@ -22,7 +22,7 @@ export default async function PageJoursFermes() {
       ajout={
         <Formulaire titre="Ajouter un jour fermé" envoyer="Ajouter" vider action={ajouterJourFerme}>
           <label className={etiquette}>Date<input type="date" name="date" required className={champ} /></label>
-          <label className={etiquette}>Motif<input name="motif" maxLength={200} className={champ} /></label>
+          <label className={etiquette}>Motif<input name="motif" placeholder="Raison, ex. jour férié" maxLength={200} className={champ} /></label>
         </Formulaire>
       }
     >

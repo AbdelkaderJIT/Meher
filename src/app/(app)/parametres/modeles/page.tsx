@@ -20,7 +20,7 @@ export default async function PageModeles() {
       aide="Des chaudières types, réutilisées pour créer des projets. Modifier un modèle ne change pas les projets existants."
       vide="Aucun modèle"
       nombre={modeles.length}
-      ajout={<Formulaire titre="Nouveau modèle" envoyer="Créer" action={creerModele}><ChampNom /></Formulaire>}
+      ajout={<Formulaire titre="Nouveau modèle" envoyer="Créer" action={creerModele}><ChampNom aide="Chaudière type" /></Formulaire>}
     >
       {modeles.map((m) => (
         <Element

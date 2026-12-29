@@ -20,11 +20,11 @@ export default async function PageGeneral() {
         <Formulaire titre="Réglages généraux" action={enregistrerParametres} className="space-y-4">
           <label className={etiquette}>
             Nom de l’entreprise
-            <input name="nomEntreprise" defaultValue={p.nomEntreprise} maxLength={100} className={champ} />
+            <input name="nomEntreprise" placeholder="Nom de votre société" defaultValue={p.nomEntreprise} maxLength={100} className={champ} />
           </label>
           <label className={etiquette}>
             Heures de travail par jour
-            <input name="heuresParJour" inputMode="decimal" required defaultValue={formatNombre(Number(p.heuresParJour))} className={champ} />
+            <input name="heuresParJour" placeholder="Durée d’une journée, ex. 8" inputMode="decimal" required defaultValue={formatNombre(Number(p.heuresParJour))} className={champ} />
           </label>
           <fieldset>
             <legend className="text-sm font-medium">Jours ouvrés</legend>
@@ -39,7 +39,7 @@ export default async function PageGeneral() {
           </fieldset>
           <label className={etiquette}>
             Absences imprévues (%)
-            <input name="tauxAbsence" inputMode="decimal" required defaultValue={formatNombre(Math.round(Number(p.tauxAbsence) * 10_000) / 100)} className={champ} />
+            <input name="tauxAbsence" placeholder="De 0 à 99, ex. 5" inputMode="decimal" required defaultValue={formatNombre(Math.round(Number(p.tauxAbsence) * 10_000) / 100)} className={champ} />
             <span className="mt-1 block font-normal text-slate-600">
               Allonge le travail restant fait par des ouvriers. 0 = sans effet.
             </span>

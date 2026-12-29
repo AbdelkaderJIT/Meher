@@ -25,7 +25,7 @@ export default async function PageMetiers() {
       aide="Décochez « Nécessite un ouvrier » pour un travail fait par une machine seule : aucune alerte « Non affectée »."
       vide="Aucun métier"
       nombre={metiers.length}
-      ajout={<Formulaire titre="Ajouter un métier" envoyer="Ajouter" vider action={enregistrerMetier.bind(null, null)}><ChampNom />{necessite(true)}</Formulaire>}
+      ajout={<Formulaire titre="Ajouter un métier" envoyer="Ajouter" vider action={enregistrerMetier.bind(null, null)}><ChampNom aide="Ex. Soudeur" />{necessite(true)}</Formulaire>}
     >
       {metiers.map((m) => (
         <Element
@@ -36,7 +36,7 @@ export default async function PageMetiers() {
           activer={activerMetier.bind(null, m.id, !m.actif)}
           supprimer={supprimerMetier.bind(null, m.id)}
         >
-          <Formulaire titre={`Modifier ${m.nom}`} action={enregistrerMetier.bind(null, m.id)}><ChampNom valeur={m.nom} />{necessite(m.necessiteOuvrier)}</Formulaire>
+          <Formulaire titre={`Modifier ${m.nom}`} action={enregistrerMetier.bind(null, m.id)}><ChampNom aide="Ex. Soudeur" valeur={m.nom} />{necessite(m.necessiteOuvrier)}</Formulaire>
         </Element>
       ))}
     </Rubrique>

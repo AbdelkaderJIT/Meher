@@ -21,12 +21,12 @@ export default async function PageOuvriers() {
     <>
       <label className={etiquette}>
         Nom
-        <input name="nom" required maxLength={100} className={champ} defaultValue={nom} />
+        <input name="nom" placeholder="Nom de l’ouvrier" required maxLength={100} className={champ} defaultValue={nom} />
       </label>
       <label className={etiquette}>
         Métier principal
         <select name="metierId" required defaultValue={principal ?? ""} className={champ}>
-          <option value="" disabled>Choisir…</option>
+          <option value="" disabled>Choisir son métier…</option>
           {metiers.filter((m) => m.actif || m.id === principal).map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}
         </select>
       </label>

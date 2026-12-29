@@ -10,11 +10,11 @@ export function FormulaireConnexion() {
     <form action={action} className="mt-6 space-y-4">
       <label className="block text-sm font-medium">
         Adresse e-mail
-        <input name="email" type="email" autoComplete="username" required autoFocus defaultValue={etat.email} className={champ} />
+        <input name="email" placeholder="L’adresse de votre compte" type="email" autoComplete="username" required autoFocus defaultValue={etat.email} className={champ} />
       </label>
       <label className="block text-sm font-medium">
         Mot de passe
-        <input name="motDePasse" type="password" autoComplete="current-password" required className={champ} />
+        <input name="motDePasse" placeholder="Votre mot de passe" type="password" autoComplete="current-password" required className={champ} />
       </label>
       {etat.erreur && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{etat.erreur}</p>

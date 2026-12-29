@@ -181,6 +181,7 @@ export function Saisie({ journee }: { journee: Journee }) {
                 ) : (
                   <input
                     name={`reste_${o.id}`}
+                    placeholder="en h"
                     inputMode="decimal"
                     aria-label={`Heures restantes, ${o.projet}, opération ${o.numero}`}
                     className={petit}
@@ -189,7 +190,7 @@ export function Saisie({ journee }: { journee: Journee }) {
                 ))}
             </td>
             <td className={cellule}>
-              <input name="remarque" maxLength={500} aria-label={`Remarque, ${nom}`} className={petit} value={l.remarque} onChange={(e) => changer(l.cle, { remarque: e.target.value })} />
+              <input name="remarque" placeholder="Note" maxLength={500} aria-label={`Remarque, ${nom}`} className={petit} value={l.remarque} onChange={(e) => changer(l.cle, { remarque: e.target.value })} />
             </td>
           </>
         )}
@@ -268,7 +269,7 @@ export function Saisie({ journee }: { journee: Journee }) {
         <label className={`${etiquette} min-w-64 flex-1`}>
           Opération
           <select form="hors-journee" className={champ} value={ajout.operation} onChange={(e) => setAjout({ ...ajout, operation: e.target.value })}>
-            <option value="">Choisir…</option>
+            <option value="">Choisir l’opération…</option>
             {[...new Set(ajoutables.map((o) => o.projet))].map((projet) => (
               <optgroup key={projet} label={projet}>
                 {ajoutables.filter((o) => o.projet === projet).map((o) => <option key={o.id} value={o.id}>{o.numero} — {o.nom}</option>)}
