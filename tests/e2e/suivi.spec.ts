@@ -68,6 +68,31 @@ test("opération non affectée : les heures perdues se déduisent de celles de l
   }
 });
 
+test("lignes repliées : ce qui a changé se voit, et un refus les rouvre", async ({ page }) => {
+  await ouvrirJour(page, "2027-01-11");
+  const bouton = (nom: string) => page.getByRole("button", { name: nom, exact: true });
+  const perdues = champ(page, "Heures perdues, Chaudronnier 1, P-2027-001, opération 50");
+  await champ(page, "Heures travaillées, Soudeur 1, P-2027-001, opération 60").fill("1");
+  await perdues.fill("1");
+  // "Comme prévu" for one worker leaves what was typed for the others.
+  const reste = champ(page, "Heures restantes, P-2027-001, opération 60");
+  await reste.fill("5");
+  await bouton("Comme prévu, Soudeur 2").click();
+  await expect(reste).toHaveValue("5");
+  await toutDetailler(page);
+  await bouton("Tout replier").click();
+  await expect(perdues).toBeHidden();
+  // Changed lines must not read as "Comme prévu".
+  await expect(bouton("Comme prévu, Soudeur 1")).toHaveAttribute("aria-pressed", "false");
+  await expect(bouton("Problème, Soudeur 1")).toHaveAttribute("aria-pressed", "true");
+  await expect(bouton("Comme prévu, Soudeur 2")).toHaveAttribute("aria-pressed", "true");
+  // Refused (no cause): the faulty line comes back into sight.
+  await bouton("Valider la journée").click();
+  await expect(page.locator("main [role=alert]")).toContainText("choisissez une cause");
+  await expect(perdues).toBeVisible();
+  await expect(perdues).toHaveValue("1");
+});
+
 test("le premier jour à valider s’ouvre, prévu comme au planning ; un clic le valide", async ({ page }, info) => {
   await ouvrirJour(page);
   await expect(page).toHaveURL(/jour=2027-01-11/);

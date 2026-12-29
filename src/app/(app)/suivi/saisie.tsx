@@ -53,8 +53,9 @@ export function Saisie({ journee }: { journee: Journee }) {
     })),
   );
   const [lignes, setLignes] = useState(depart);
-  // The fields of "Nouveau reste" keep their own value: a new key empties them.
-  const [remises, setRemises] = useState(0);
+  // The fields of "Nouveau reste" keep their own value: a new key empties one of them.
+  const [remises, setRemises] = useState<Record<number, number>>({});
+  const [restesSaisis, setRestesSaisis] = useState<Set<number>>(new Set());
   const [choixTerminee, setChoixTerminee] = useState<Record<number, boolean>>({});
   const [ajout, setAjout] = useState({ ouvrier: "", operation: "" });
 
@@ -105,9 +106,18 @@ export function Saisie({ journee }: { journee: Journee }) {
     const siennesOperations = new Set(siennes.map((l) => l.operationId));
     setLignes(lignes.flatMap((l) => (cles.has(l.cle) ? depart.filter((d) => d.cle === l.cle) : [l])));
     setChoixTerminee(Object.fromEntries(Object.entries(choixTerminee).filter(([id]) => !siennesOperations.has(Number(id)))));
-    setRemises(remises + 1);
+    setRemises({ ...remises, ...Object.fromEntries([...siennesOperations].map((id) => [id, (remises[id] ?? 0) + 1])) });
+    setRestesSaisis(new Set([...restesSaisis].filter((id) => !siennesOperations.has(id))));
     ouvrir(cle, false);
   };
+
+  /** Something differs from the day as proposed: closed lines must still show it. */
+  const modifie = (siennes: Ligne[]) =>
+    siennes.some((l) => {
+      const d = depart.find((x) => x.cle === l.cle);
+      if (!d || l.operationId in choixTerminee || restesSaisis.has(l.operationId)) return true;
+      return (["ouvrierId", "travaillees", "perdues", "causeId", "remarque"] as const).some((champ) => l[champ] !== d[champ]);
+    });
 
   // A line of an unassigned operation stays in place when a worker is picked on it.
   function estLibre(l: Ligne) {
@@ -216,7 +226,8 @@ export function Saisie({ journee }: { journee: Journee }) {
                   <span className="text-xs text-slate-600">estimé le {formatJour(o.estimationPlusRecente)}</span>
                 ) : (
                   <input
-                    key={remises}
+                    key={remises[o.id] ?? 0}
+                    onChange={() => setRestesSaisis(new Set(restesSaisis).add(o.id))}
                     name={`reste_${o.id}`}
                     placeholder="en h"
                     inputMode="decimal"
@@ -289,6 +300,7 @@ export function Saisie({ journee }: { journee: Journee }) {
               const qui = ouvrier?.nom ?? "Sans ouvrier";
               const cle = cleDe(g);
               const ouvert = ouverts.has(cle);
+              const probleme = ouvert || modifie(siennes);
               return (
                 <Fragment key={cle}>
                   <tr>
@@ -306,10 +318,10 @@ export function Saisie({ journee }: { journee: Journee }) {
                         <div className="flex flex-wrap gap-2">
                           {etat === "A_VALIDER" ? (
                             <>
-                              <button type="button" aria-label={`Comme prévu, ${qui}`} aria-pressed={!ouvert} onClick={() => commeAuDepart(cle, siennes)} className={`${choix} border-vert ${ouvert ? "bg-white text-vert" : "bg-vert text-white"}`}>
+                              <button type="button" aria-label={`Comme prévu, ${qui}`} aria-pressed={!probleme} onClick={() => commeAuDepart(cle, siennes)} className={`${choix} border-vert ${probleme ? "bg-white text-vert" : "bg-vert text-white"}`}>
                                 Comme prévu
                               </button>
-                              <button type="button" aria-label={`Problème, ${qui}`} aria-pressed={ouvert} onClick={() => ouvrir(cle, true)} className={`${choix} border-rouge ${ouvert ? "bg-rouge text-white" : "bg-white text-rouge"}`}>
+                              <button type="button" aria-label={`Problème, ${qui}`} aria-pressed={probleme} onClick={() => ouvrir(cle, true)} className={`${choix} border-rouge ${probleme ? "bg-rouge text-white" : "bg-white text-rouge"}`}>
                                 Problème
                               </button>
                             </>
@@ -352,6 +364,8 @@ export function Saisie({ journee }: { journee: Journee }) {
       action={enregistrerJournee.bind(null, date)}
       envoyer={etat === "A_VALIDER" ? "Valider la journée" : "Enregistrer les corrections"}
       className="space-y-4"
+      // The message names an operation: its line must be in sight.
+      apresRefus={() => setOuverts(new Set(avecLignes.map(cleDe)))}
       barre="sticky bottom-0 z-20 flex flex-wrap items-center gap-4 border-t border-trait bg-fond py-3"
     >
       {etat === "A_VALIDER" && <p className="text-lg">Tout est rempli comme prévu. Changez seulement ce qui s’est passé autrement.</p>}
