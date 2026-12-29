@@ -6,13 +6,19 @@ import { atelier, lOperation, op, projet } from "./planning/aides";
 
 // 04/01/2027 is a Monday. Days of 8 hours. Every operation asks for métier 1.
 
-function calculer(projets: ProjetAPlanifier[], options: Parameters<typeof atelier>[1] = {}, metiers: Record<number, number[]> = {}) {
+function calculer(
+  projets: ProjetAPlanifier[],
+  options: Parameters<typeof atelier>[1] = {},
+  metiers: Record<number, number[]> = {},
+  inactifs: { ouvriers?: number[]; machines?: number[] } = {},
+) {
   const donnees: DonneesPlanning = atelier(projets, options);
   return alertes({
     donnees,
     planning: planifier(donnees),
     metiersOuvriers: new Map(donnees.ouvriers.map((o) => [o.id, metiers[o.id] ?? [1]])),
     metiersOperations: new Map(donnees.projets.flatMap((p) => p.operations.map((o) => [o.id, 1]))),
+    inactifs: { ouvriers: new Set(inactifs.ouvriers), machines: new Set(inactifs.machines) },
   });
 }
 const de = (liste: ReturnType<typeof calculer>, type: TypeAlerte) => liste.filter((a) => a.type === type).map((a) => a.message);
@@ -101,6 +107,15 @@ describe("alerts", () => {
     expect(de(calculer([projet(1, [op(10, 24, S1)])], { absences: absence, aujourdhui: "2027-01-12" }), "INDISPONIBLE")).toEqual([]);
     const equipe = projet(1, [op(10, 24, S1), op(20, 4, { ouvriers: ["Soudeur 1", "Soudeur 2"] })]);
     expect(de(calculer([equipe], { aujourdhui: "2027-01-20" }), "EQUIPE")).toEqual([]);
+  });
+
+  it("says when a deactivated worker or machine is still on work to do", () => {
+    const p = () => projet(1, [op(10, 0, { ...S1, machine: "Four", statut: "TERMINEE" }), op(20, 8, S1), op(30, 8, { ...S1, machine: "Rouleuse" }), op(40, 8, { machine: "Rouleuse", necessiteOuvrier: false })]);
+    expect(de(calculer([p()], {}, {}, { ouvriers: [1], machines: [1, 2] }), "INACTIF")).toEqual([
+      "P-1 : Soudeur 1 est désactivé mais reste affecté (opérations 20, 30).",
+      "P-1 : machine désactivée (Rouleuse), encore prévue (opérations 30, 40).",
+    ]);
+    expect(de(calculer([p()]), "INACTIF")).toEqual([]);
   });
 
   it("only speaks about launched projects", () => {

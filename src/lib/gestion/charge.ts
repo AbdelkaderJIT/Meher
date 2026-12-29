@@ -106,6 +106,10 @@ export async function lireAtelier(base: PrismaClient, aujourdhui: Jour) {
       planning,
       metiersOuvriers: new Map(ouvriers.map((o) => [o.id, [o.metierId, ...o.metiersSecondaires.map((m) => m.metierId)]])),
       metiersOperations: new Map(projets.flatMap((p) => p.operations.map((o) => [o.id, o.metierId]))),
+      inactifs: {
+        ouvriers: new Set(ouvriers.filter((o) => !o.actif).map((o) => o.id)),
+        machines: new Set(machines.filter((m) => !m.actif).map((m) => m.id)),
+      },
     }),
   };
 }

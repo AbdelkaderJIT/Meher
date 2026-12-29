@@ -93,6 +93,21 @@ describe("load table", () => {
   });
 });
 
+describe("a deactivated worker or machine", () => {
+  it("gives no available hours, except in weeks already worked", () => {
+    const a = activite(
+      [op({ ouvriers: [2], machineId: 7, saisies: [saisie("2027-01-04", 1, 8)], troncons: [troncon("2027-01-18", 8)] })],
+      { ouvriers: [ouvrier(1, { actif: false }), ouvrier(2)], machines: [{ id: 7, nom: "Rouleuse", actif: false, absences: [] }] },
+    );
+    const t = tableauCharge(a, { depuis: "2027-01-04" });
+    const disponibles = (l: { semaines: { disponibles: number | null }[] }) => l.semaines.map((s) => s.disponibles);
+    expect(disponibles(t.ouvriers[0]!)).toEqual([40, 0, 0]);
+    expect(disponibles(t.machines[0]!)).toEqual([40, 0, 0]);
+    // The métier only has the worker still there, plus the week the other one worked.
+    expect(disponibles(t.metiers[0]!)).toEqual([80, 40, 40]);
+  });
+});
+
 describe("a line with a remark and no hours", () => {
   it("is not work: no occupation, no week, no machine", () => {
     const a = activite([op({ ouvriers: [1], machineId: 7, saisies: [saisie("2027-01-04", 1, 0, 0), saisie("2027-01-05", null, 0, 0)] })]);

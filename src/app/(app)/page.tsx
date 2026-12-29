@@ -20,6 +20,7 @@ const ALERTES: Record<TypeAlerte, string> = {
   INDISPONIBLE: "Indisponibilité",
   METIER: "Métier",
   SANS_OUVRIER: "Sans ouvrier",
+  INACTIF: "Désactivé",
   EQUIPE: "Équipe",
 };
 const RANG = { URGENTE: 0, HAUTE: 1, NORMALE: 2 };
