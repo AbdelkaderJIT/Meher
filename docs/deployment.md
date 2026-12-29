@@ -6,8 +6,6 @@ Prices and limits below were read on 29/12/2026 on the providers' pages. Check t
 
 ## 1. Put the code on GitHub
 
-The code must be on the `main` branch first: until phase 8 is approved and merged, `main` has no `render.yaml`.
-
 Create an **empty, private** repository on github.com (no README). Then, in the project folder:
 
 ```
