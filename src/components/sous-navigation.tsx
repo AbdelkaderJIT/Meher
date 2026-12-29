@@ -11,6 +11,7 @@ const RUBRIQUES = [
   ["/parametres/metiers", "Métiers"],
   ["/parametres/causes", "Causes de temps perdu"],
   ["/parametres/modeles", "Modèles"],
+  ["/parametres/sauvegarde", "Sauvegarde"],
 ] as const;
 
 export function SousNavigation({ titre = "Rubriques des paramètres", rubriques = RUBRIQUES }: { titre?: string; rubriques?: readonly (readonly [string, string])[] }) {

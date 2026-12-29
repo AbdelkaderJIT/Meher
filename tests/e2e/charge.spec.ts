@@ -126,18 +126,53 @@ test("exports Excel : le projet et la charge globale, refusés sans connexion", 
     await fichier.saveAs(chemin);
     const classeur = new ExcelJS.Workbook();
     await classeur.xlsx.readFile(chemin);
-    return { nom: fichier.suggestedFilename(), onglets: classeur.worksheets.map((f) => f.name) };
+    return { nom: fichier.suggestedFilename(), onglets: classeur.worksheets.map((f) => f.name), classeur };
   };
+  const nombre = (texte: string) => Number(texte.split(" h")[0]!.replace(/\s/g, "").replace(",", ".")) || 0; // "—" is 0
 
   await page.goto("/projets");
   await page.getByRole("link", { name: "P-2027-001" }).click();
   // 1 day in the plain example, 3 with the two days of leave added above.
   await expect(page.locator("dl > div").filter({ hasText: "Retard sur le plan de départ" }).locator("dd")).toHaveText("3 jours ouvrés");
   const adresse = `${page.url()}/export`;
-  expect(await telecharge()).toEqual({ nom: "Projet P-2027-001 - 2027-01-13.xlsx", onglets: ["Projet", "Opérations", "Charge", "Gantt", "Jours fermés", "Modèle"] });
+  const ecran = Object.fromEntries(
+    await page.locator("dl > div").evaluateAll((cartes) => cartes.map((c) => [c.querySelector("dt")!.textContent!, c.querySelector("dd")!.textContent!])),
+  );
+  const fiche = await telecharge();
+  expect([fiche.nom, fiche.onglets]).toEqual(["Projet P-2027-001 - 2027-01-13.xlsx", ["Projet", "Opérations", "Charge", "Gantt", "Jours fermés", "Modèle"]]);
+
+  // The file, opened again, gives the numbers and dates of the screen.
+  const resultats = new Map<unknown, unknown>();
+  fiche.classeur.getWorksheet("Projet")!.eachRow((r) => resultats.set(r.getCell(4).value, r.getCell(5).value));
+  const jour = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10).split("-").reverse().join("/") : String(v));
+  expect(ecran["Fin prévue au départ"]).toBe(jour(resultats.get("Fin prévue au départ")));
+  expect(ecran["Fin prévue aujourd’hui"]).toBe(`${jour(resultats.get("Fin prévue aujourd’hui"))} (provisoire)`);
+  expect(`${Math.round(Number(resultats.get("Avancement")) * 100)} %`).toBe(ecran["Avancement"]);
+  for (const [aLEcran, dansExcel] of [
+    ["Heures prévues", "Heures prévues"],
+    ["Heures réelles", "Heures réelles saisies"],
+    ["Dépassement", "Dépassement (heures)"],
+    ["Temps perdu", "Temps perdu (heures)"],
+  ] as const) {
+    expect(nombre(ecran[aLEcran]!), aLEcran).toBe(resultats.get(dansExcel));
+  }
 
   await page.goto("/charge");
-  expect(await telecharge()).toEqual({ nom: "Charge - 2027-01-13.xlsx", onglets: ["Charge", "Par métier", "Qui fait quoi"] });
+  const charge = await telecharge();
+  expect([charge.nom, charge.onglets]).toEqual(["Charge - 2027-01-13.xlsx", ["Charge", "Par métier", "Qui fait quoi"]]);
+  const feuille = charge.classeur.getWorksheet("Charge")!;
+  const semaines = (await tableau(page, "Tableau de charge").locator("thead th").count()) - 3; // name, métier, total
+  let lignes = 0;
+  for (let r = 6; feuille.getCell(r, 1).value; r++, lignes++) {
+    const nom = String(feuille.getCell(r, 1).value);
+    const cellules = await tableau(page, "Tableau de charge")
+      .getByRole("row")
+      .filter({ has: page.getByRole("rowheader", { name: nom, exact: true }) })
+      .getByRole("cell")
+      .allTextContents();
+    expect(cellules.slice(1, 2 + semaines).map(nombre), nom).toEqual(Array.from({ length: 1 + semaines }, (_, i) => feuille.getCell(r, 3 + i).value));
+  }
+  expect(lignes).toBeGreaterThanOrEqual(12);
 
   const anonyme = await playwright.request.newContext();
   for (const url of [adresse, new URL("/charge/export", adresse).href]) {
