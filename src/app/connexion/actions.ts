@@ -1,8 +1,8 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { FENETRE_MINUTES, tenterConnexion } from "@/lib/connexion";
+import { COOKIE_APPAREIL, FENETRE_MINUTES, tenterConnexion } from "@/lib/connexion";
 import { fermerSession, ouvrirSession } from "@/lib/session";
 
 const Formulaire = z.object({
@@ -18,7 +18,8 @@ export async function seConnecter(_: EtatConnexion, donnees: FormData): Promise<
   const { email, motDePasse } = saisie.data;
 
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim().slice(0, 64) || "inconnue";
-  const resultat = await tenterConnexion(email, motDePasse, ip);
+  const magasin = await cookies();
+  const resultat = await tenterConnexion(email, motDePasse, ip, magasin.get(COOKIE_APPAREIL)?.value);
   if (!resultat.ok) {
     return {
       email,
@@ -28,6 +29,8 @@ export async function seConnecter(_: EtatConnexion, donnees: FormData): Promise<
           : "Adresse e-mail ou mot de passe incorrect.",
     };
   }
+  // Kept after logging out: it only says this browser has already logged in.
+  magasin.set(COOKIE_APPAREIL, resultat.appareil, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 365 * 86_400 });
   await ouvrirSession(resultat.utilisateurId);
   redirect("/");
 }

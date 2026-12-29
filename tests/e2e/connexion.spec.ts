@@ -41,6 +41,20 @@ test("connexion, menus en français, déconnexion", async ({ page, context }) =>
   await expect(page).toHaveURL(/\/connexion$/);
 });
 
+test("les échecs des autres ne bloquent pas un navigateur déjà connecté", async ({ page, context }) => {
+  await connecter(page);
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  expect((await context.cookies()).find((c) => c.name === "appareil")).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
+
+  const base = baseDeTest();
+  await base.echecConnexion.createMany({ data: Array.from({ length: 60 }, (_, i) => ({ email: COMPTE_TEST.email, ip: `203.0.113.${i}` })) });
+  await connecter(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await base.echecConnexion.deleteMany();
+  await base.$disconnect();
+});
+
 test("les tentatives sont limitées", async ({ page }) => {
   // Next.js errors use role=alert too, so target the message in the form.
   const message = page.locator("form [role=alert]");
