@@ -10,7 +10,7 @@ const jour = (message: string) =>
   z
     .string(message)
     .refine(estJour, { message, abort: true })
-    .refine(estJourSaisi, `${message.replace(/\.$/, "")} : l’année doit être comprise entre 2000 et 2099.`);
+    .refine(estJourSaisi, `${message.replace(/\.$/, "")} : l’année doit être comprise entre 2000 et 2049.`);
 /** A field that may stay empty. Not a union: it would replace our message by an English one. */
 const facultatif = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === "" ? null : v), schema.nullable());
 

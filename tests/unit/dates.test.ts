@@ -23,8 +23,8 @@ describe("dates", () => {
     expect(() => versBase("2027-13-01")).toThrow();
   });
   it("accepts from the user only years that make sense", () => {
-    expect(["2000-01-01", "2099-12-31"].map(estJourSaisi)).toEqual([true, true]);
-    expect(["1999-12-31", "2100-01-01", "9999-12-31", "0027-01-04", "2027-02-29"].map(estJourSaisi)).toEqual([false, false, false, false, false]);
+    expect(["2000-01-01", "2049-12-31"].map(estJourSaisi)).toEqual([true, true]);
+    expect(["1999-12-31", "2050-01-01", "9999-12-31", "0027-01-04", "2027-02-29"].map(estJourSaisi)).toEqual([false, false, false, false, false]);
   });
   it("formats in French", () => {
     expect(formatJour("2027-01-04")).toBe("04/01/2027");

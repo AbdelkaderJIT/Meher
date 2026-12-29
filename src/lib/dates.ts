@@ -32,7 +32,7 @@ export function estJour(texte: string): boolean {
  * planning walk for centuries. Not for calculated days: they may go further.
  */
 export function estJourSaisi(texte: string): boolean {
-  return estJour(texte) && texte >= "2000-01-01" && texte <= "2099-12-31";
+  return estJour(texte) && texte >= "2000-01-01" && texte <= "2049-12-31";
 }
 
 /** For Prisma @db.Date columns, which use midnight UTC. */

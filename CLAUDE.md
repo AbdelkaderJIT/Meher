@@ -20,7 +20,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - Next.js documentation of the installed version: `node_modules/next/dist/docs/`. Read it before using an API you are not sure of.
 - Versions held back on purpose: Prisma 7 (8 has no matching stable `@prisma/client` and a new query API), TypeScript 6 and ESLint 9 (lint plugins do not support newer ones yet).
 - **Login:** every page and server action starts with `await exigerUtilisateur()`, every API route with `await refuserSiAnonyme()`. `src/proxy.ts` is only a first barrier. `tests/unit/acces.test.ts` checks this.
-- Validate all input on the server (Zod). Save related changes in one transaction. A typed date must be between 2000 and 2099 (`estJourSaisi`). A field that may stay empty uses `facultatif` (a Zod union would replace our message by an English one).
+- Validate all input on the server (Zod). Save related changes in one transaction. A typed date must be between 2000 and 2049 (`estJourSaisi`). A field that may stay empty uses `facultatif` (a Zod union would replace our message by an English one).
 - On the screen, call server actions through `appeler` (`src/components/appeler.ts`): a failure shows a message and keeps what was typed.
 - A browser that has logged in keeps a mark signed with the password hash (cookie `appareil`): it has its own limit and is not stopped by the site-wide one.
 - **Days** are `"YYYY-MM-DD"` text in the code and `@db.Date` in the database, converted only by `src/lib/dates.ts`. "Today" is the day in Africa/Tunis.

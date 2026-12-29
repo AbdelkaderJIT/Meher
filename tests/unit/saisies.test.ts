@@ -82,8 +82,8 @@ describe("wrong values are explained in French", () => {
     expect(S.Journee.parse({ lignes: [], operations: [{ operationId: "4", terminee: false, heuresRestantes: "" }] }).operations[0]!.heuresRestantes).toBeNull();
   });
 
-  it.each(["0027-01-04", "1999-12-31", "2100-01-01", "9999-12-31"])("a year that is certainly a mistake: %s", (date) => {
-    const message = /année doit être comprise entre 2000 et 2099/;
+  it.each(["0027-01-04", "1999-12-31", "2050-01-01", "9999-12-31"])("a year that is certainly a mistake: %s", (date) => {
+    const message = /année doit être comprise entre 2000 et 2049/;
     expect(erreur(S.Indisponibilite.safeParse({ cible: "ouvrier:1", debut: "2027-01-04", fin: date, motif: "" }))).toMatch(message);
     expect(erreur(S.JourFerme.safeParse({ date, motif: "" }))).toMatch(message);
     expect(erreur(S.Projet.safeParse({ ...projet, dateDebut: date }))).toMatch(message);
