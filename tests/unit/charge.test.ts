@@ -18,7 +18,7 @@ const op = (autre: Partial<OperationActivite> = {}): OperationActivite => ({
   sansDate: 0,
   ...autre,
 });
-const saisie = (jour: string, ouvrierId: number | null, heuresTravaillees: number, heuresPerdues = 0) => ({ jour, ouvrierId, heuresTravaillees, heuresPerdues });
+const saisie = (jour: string, ouvrierId: number | null, heuresTravaillees: number, heuresPerdues = 0, machineId: number | null = 7) => ({ jour, ouvrierId, machineId, heuresTravaillees, heuresPerdues });
 const troncon = (jour: string, heures: number) => ({ jour, debut: 0, fin: heures });
 const ouvrier = (id: number, autre: Partial<Activite["ouvriers"][number]> = {}) => ({ id, nom: `O${id}`, actif: true, metierId: 1, metier: "Soudeur", absences: [], ...autre });
 const activite = (operations: OperationActivite[], autre: Partial<Activite> = {}): Activite => ({

@@ -103,6 +103,7 @@ model Machine {
   indisponibilites Indisponibilite[]
   operations       Operation[]
   modeleOperations ModeleOperation[]
+  saisies          Saisie[]
 }
 
 // Exactly one of ouvrierId / machineId (CHECK). Both dates are included.
@@ -377,10 +378,14 @@ model Saisie {
   heuresPerdues     Decimal          @default(0) @db.Decimal(6, 2)
   causeId           Int?
   remarque          String           @default("")
+  // The machine of the operation when the day was recorded.
+  machineId         Int?
   operation         Operation        @relation(fields: [operationId], references: [id], onDelete: Restrict)
   ouvrier           Ouvrier?         @relation(fields: [ouvrierId], references: [id], onDelete: Restrict)
   cause             CauseTempsPerdu? @relation(fields: [causeId], references: [id], onDelete: Restrict)
+  machine           Machine?         @relation(fields: [machineId], references: [id], onDelete: Restrict)
 
+  @@index([machineId])
   @@index([date])
   @@index([operationId])
   @@index([ouvrierId, date])

@@ -21,7 +21,8 @@ export interface OperationActivite {
   terminee: boolean;
   ouvriers: number[];
   machineId: number | null;
-  saisies: { jour: Jour; ouvrierId: number | null; heuresTravaillees: number; heuresPerdues: number }[];
+  /** machineId: the machine used that day, which may differ from today's. */
+  saisies: { jour: Jour; ouvrierId: number | null; machineId: number | null; heuresTravaillees: number; heuresPerdues: number }[];
   /** Planned work, from the planning engine. */
   troncons: { jour: Jour; debut: number; fin: number }[];
   /** Work left that has no date (blocked, paused): it cannot be in any week. */
@@ -75,8 +76,9 @@ export function occupations(operations: Pick<OperationActivite, "operationId" | 
     }
     for (const [jour, duJour] of jours) {
       ouvriers.push(...duJour.values());
-      // Two workers for 4 h occupy the machine for 4 h, not 8.
-      if (o.machineId !== null) machines.push({ jour, machineId: o.machineId, heures: Math.max(...[...duJour.values()].map((l) => l.heures)) });
+      // Two workers for 4 h occupy the machine for 4 h, not 8. The lines of a day share their machine.
+      const machineId = o.saisies.find((s) => s.jour === jour)!.machineId;
+      if (machineId !== null) machines.push({ jour, machineId, heures: Math.max(...[...duJour.values()].map((l) => l.heures)) });
     }
     for (const t of o.troncons) {
       const heures = t.fin - t.debut;

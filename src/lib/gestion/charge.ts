@@ -51,6 +51,7 @@ export async function lireAtelier(base: PrismaClient, aujourdhui: Jour) {
           saisies: o.saisies.map((s) => ({
             jour: depuisBase(s.date),
             ouvrierId: s.ouvrierId,
+            machineId: s.machineId,
             heuresTravaillees: Number(s.heuresTravaillees),
             heuresPerdues: Number(s.heuresPerdues),
           })),

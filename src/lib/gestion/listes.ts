@@ -53,7 +53,10 @@ export async function supprimerOuvrier(base: Base, id: number) {
 
 export async function supprimerMachine(base: Base, id: number) {
   await base.$transaction(async (tx) => {
-    const utilisee = (await tx.operation.count({ where: { machineId: id } })) + (await tx.modeleOperation.count({ where: { machineId: id } }));
+    const utilisee =
+      (await tx.operation.count({ where: { machineId: id } })) +
+      (await tx.modeleOperation.count({ where: { machineId: id } })) +
+      (await tx.saisie.count({ where: { machineId: id } }));
     if (utilisee) throw new ErreurMetier("Cette machine est déjà utilisée. Désactivez-la.");
     await tx.indisponibilite.deleteMany({ where: { machineId: id } });
     await tx.machine.delete({ where: { id } });

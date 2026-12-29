@@ -232,9 +232,17 @@ export async function enregistrer(base: PrismaClient, date: Jour, saisie: Saisie
         parOuvrier.set(cle, total);
       }
 
+      // The machine of the day is the one first recorded: a correction does not move
+      // the hours to the machine the operation has today.
+      const machineDe = (operationId: number) => {
+        const ancienne = anciennes.find((s) => s.operationId === operationId);
+        return ancienne ? ancienne.machineId : operations.get(operationId)!.machineId;
+      };
       await tx.saisie.deleteMany({ where: { date: jourBase, operationId: { in: ids } } });
       // A cause only goes with lost hours (the database requires it).
-      await tx.saisie.createMany({ data: lignes.map((l) => ({ ...l, causeId: l.heuresPerdues > 0 ? l.causeId : null, date: jourBase })) });
+      await tx.saisie.createMany({
+        data: lignes.map((l) => ({ ...l, causeId: l.heuresPerdues > 0 ? l.causeId : null, machineId: machineDe(l.operationId), date: jourBase })),
+      });
 
       const toutes = await tx.saisie.findMany({ where: { operationId: { in: ids } } });
       const reglages = new Map(saisie.operations.map((o) => [o.operationId, o]));

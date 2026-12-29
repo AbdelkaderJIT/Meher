@@ -164,6 +164,7 @@ async function chargerProjet(tx: Tx) {
         heuresTravaillees: j.heures,
         heuresPerdues: j.perdues,
         causeId: j.perdues && o.cause ? causes.get(o.cause)! : null,
+        machineId,
       })),
     });
   }
@@ -209,7 +210,10 @@ export async function supprimer(base: PrismaClient) {
           where: { exemple: true, OR: [{ affectations: { some: { operation: { projet: { exemple: false } } } } }, { saisies: { some: { operation: { projet: { exemple: false } } } } }] },
         })),
         ...(await tx.machine.findMany({
-          where: { exemple: true, OR: [{ operations: { some: { projet: { exemple: false } } } }, { modeleOperations: { some: reel } }] },
+          where: {
+            exemple: true,
+            OR: [{ operations: { some: { projet: { exemple: false } } } }, { modeleOperations: { some: reel } }, { saisies: { some: { operation: { projet: { exemple: false } } } } }],
+          },
         })),
       ];
       if (utilises.length) {
