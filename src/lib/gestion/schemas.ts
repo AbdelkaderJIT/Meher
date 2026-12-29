@@ -1,12 +1,18 @@
 import { z } from "zod";
-import { estJour } from "@/lib/dates";
+import { estJour, estJourSaisi } from "@/lib/dates";
 
 // Input checks of the Paramètres screens. Every message is shown to the user.
 
 const texte = (max = 200) => z.string().trim().max(max, `${max} caractères au maximum.`).default("");
 const obligatoire = (message: string, max = 100) => z.string(message).trim().min(1, message).max(max, `${max} caractères au maximum.`);
 const identifiant = (message: string) => z.string(message).regex(/^\d{1,9}$/, message).transform(Number);
-const jour = (message: string) => z.string(message).refine(estJour, message);
+const jour = (message: string) =>
+  z
+    .string(message)
+    .refine(estJour, { message, abort: true })
+    .refine(estJourSaisi, `${message.replace(/\.$/, "")} : l’année doit être comprise entre 2000 et 2099.`);
+/** A field that may stay empty. Not a union: it would replace our message by an English one. */
+const facultatif = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === "" ? null : v), schema.nullable());
 
 /** "7,5" or "7.5", two decimals at most: the database would round the rest silently. */
 function nombre(nom: string, min: number, max: number, bornes: string) {
@@ -83,7 +89,7 @@ export const Operation = z.object({
       }
       return [...new Set(morceaux.map(Number))];
     }),
-  machineId: z.union([z.literal("").transform(() => null), identifiant("Machine non valide.")]).default(null),
+  machineId: facultatif(identifiant("Machine non valide.")).default(null),
   matiere: texte(),
 });
 
@@ -95,12 +101,12 @@ export const Projet = z.object({
   numeroCommande: texte(50),
   priorite: Priorite,
   dateDebut: jour("Date de début non valide."),
-  livraisonPromise: z.union([z.literal("").transform(() => null), jour("Date de livraison non valide.")]).default(null),
+  livraisonPromise: facultatif(jour("Date de livraison non valide.")).default(null),
   remarques: texte(2000),
 });
 
 export const NouveauProjet = Projet.extend({
-  modeleId: z.union([z.literal("").transform(() => null), identifiant("Modèle non valide.")]).default(null),
+  modeleId: facultatif(identifiant("Modèle non valide.")).default(null),
 });
 
 export const Ouvriers = z.array(Id).max(20).transform((ids) => [...new Set(ids)]);
@@ -121,7 +127,6 @@ export const Jour = jour("Date non valide.");
 
 /** Empty = 0, so that a field can be cleared. */
 const heuresDuJour = (nom: string) => z.preprocess((v) => (v === "" ? "0" : v), nombre(nom, 0, 24, `${nom} doivent être comprises entre 0 et 24.`));
-const facultatif = <T extends z.ZodType>(schema: T) => z.union([z.literal("").transform(() => null), schema]);
 
 export const Journee = z.object({
   lignes: z

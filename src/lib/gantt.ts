@@ -16,8 +16,11 @@ export interface LigneGantt {
 
 export type Case = "FAIT" | "CRITIQUE" | "MARGE" | "INCONNUE" | null;
 
+/** About two years: beyond, the screen freezes and Excel runs out of columns. */
+export const COLONNES_MAX = 520;
+
 /** One column per working day, from the first day with work to the last. */
-export function grille(operations: LigneGantt[], calendrier: Calendrier): { jours: Jour[]; lignes: { id: number; cases: Case[] }[] } {
+export function grille(operations: LigneGantt[], calendrier: Calendrier): { jours: Jour[]; lignes: { id: number; cases: Case[] }[]; tronque: boolean } {
   const lignes = operations.map((o) => {
     const cases = new Map<Jour, Case>();
     if (o.statut === "TERMINEE") {
@@ -32,11 +35,14 @@ export function grille(operations: LigneGantt[], calendrier: Calendrier): { jour
 
   const dates = lignes.flatMap((l) => [...l.cases.keys()]).sort();
   const jours: Jour[] = [];
+  let tronque = false;
   if (dates.length) {
+    let j = dates[0]!;
+    for (; j <= dates.at(-1)! && jours.length < COLONNES_MAX; j = calendrier.suivant(j)) jours.push(j);
+    tronque = j <= dates.at(-1)!;
     // Work recorded on a closed day still gets its column.
-    for (let j = dates[0]!; j <= dates.at(-1)!; j = calendrier.suivant(j)) jours.push(j);
-    for (const j of dates) if (!jours.includes(j)) jours.push(j);
+    for (const d of dates) if (d < j && !jours.includes(d)) jours.push(d);
     jours.sort();
   }
-  return { jours, lignes: lignes.map((l) => ({ id: l.id, cases: jours.map((j) => l.cases.get(j) ?? null) })) };
+  return { jours, lignes: lignes.map((l) => ({ id: l.id, cases: jours.map((j) => l.cases.get(j) ?? null) })), tronque };
 }

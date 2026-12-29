@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EnTete, EtatVide } from "@/components/page";
 import { bouton, champ } from "@/components/styles";
-import { aujourdhui, estJour, formatJour, formatJourLong } from "@/lib/dates";
+import { aujourdhui, estJourSaisi, formatJour, formatJourLong } from "@/lib/dates";
 import { db } from "@/lib/db";
 import * as journees from "@/lib/gestion/journee";
 import { exigerUtilisateur } from "@/lib/session";
@@ -25,7 +25,7 @@ export default async function PageSuivi({ searchParams }: { searchParams: Promis
   const { jour } = await searchParams;
   const maintenant = aujourdhui();
   // The address always names the day, so that validating does not jump to the next one.
-  if (!jour || !estJour(jour)) redirect(`/suivi?jour=${await journees.jourParDefaut(db(), maintenant)}`);
+  if (!jour || !estJourSaisi(jour)) redirect(`/suivi?jour=${await journees.jourParDefaut(db(), maintenant)}`);
   const j = await journees.lire(db(), jour, maintenant);
   const lien = (date: string) => `/suivi?jour=${date}`;
   const premier = j.joursAValider[0];

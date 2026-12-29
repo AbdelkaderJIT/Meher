@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aujourdhui, depuisBase, estJour, formatJour, formatJourLong, versBase } from "@/lib/dates";
+import { aujourdhui, depuisBase, estJour, estJourSaisi, formatJour, formatJourLong, versBase } from "@/lib/dates";
 
 describe("dates", () => {
   it("uses the Tunis day, not the UTC day", () => {
@@ -21,6 +21,10 @@ describe("dates", () => {
     expect(estJour("2027-02-29")).toBe(false);
     expect(estJour("04/01/2027")).toBe(false);
     expect(() => versBase("2027-13-01")).toThrow();
+  });
+  it("accepts from the user only years that make sense", () => {
+    expect(["2000-01-01", "2099-12-31"].map(estJourSaisi)).toEqual([true, true]);
+    expect(["1999-12-31", "2100-01-01", "9999-12-31", "0027-01-04", "2027-02-29"].map(estJourSaisi)).toEqual([false, false, false, false, false]);
   });
   it("formats in French", () => {
     expect(formatJour("2027-01-04")).toBe("04/01/2027");

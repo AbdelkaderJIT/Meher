@@ -66,3 +66,27 @@ describe("a day of tracking", () => {
     expect(erreur(S.Journee.safeParse({ lignes: [{ ...ligne, ...champ }], operations: [] }))).toBe(message);
   });
 });
+
+describe("wrong values are explained in French", () => {
+  const journee = (heuresRestantes: string) => S.Journee.safeParse({ lignes: [], operations: [{ operationId: "4", terminee: false, heuresRestantes }] });
+  const projet = { numero: "P-1", client: "", numeroCommande: "", priorite: "NORMALE", dateDebut: "2027-01-04", livraisonPromise: "", remarques: "" };
+
+  it.each(["abc", "8h"])("« Nouveau reste » = %s", (saisie) => {
+    expect(erreur(journee(saisie))).toBe("Les heures restantes : saisissez un nombre.");
+  });
+
+  it("the other fields that may stay empty", () => {
+    expect(erreur(S.NouveauProjet.safeParse({ ...projet, modeleId: "x" }))).toBe("Modèle non valide.");
+    expect(erreur(S.Projet.safeParse({ ...projet, livraisonPromise: "bientôt" }))).toBe("Date de livraison non valide.");
+    expect(S.NouveauProjet.parse({ ...projet, modeleId: "" })).toMatchObject({ modeleId: null, livraisonPromise: null });
+    expect(S.Journee.parse({ lignes: [], operations: [{ operationId: "4", terminee: false, heuresRestantes: "" }] }).operations[0]!.heuresRestantes).toBeNull();
+  });
+
+  it.each(["0027-01-04", "1999-12-31", "2100-01-01", "9999-12-31"])("a year that is certainly a mistake: %s", (date) => {
+    const message = /année doit être comprise entre 2000 et 2099/;
+    expect(erreur(S.Indisponibilite.safeParse({ cible: "ouvrier:1", debut: "2027-01-04", fin: date, motif: "" }))).toMatch(message);
+    expect(erreur(S.JourFerme.safeParse({ date, motif: "" }))).toMatch(message);
+    expect(erreur(S.Projet.safeParse({ ...projet, dateDebut: date }))).toMatch(message);
+    expect(erreur(S.Projet.safeParse({ ...projet, livraisonPromise: date }))).toMatch(message);
+  });
+});

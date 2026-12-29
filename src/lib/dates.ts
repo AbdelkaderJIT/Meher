@@ -27,6 +27,14 @@ export function estJour(texte: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === texte;
 }
 
+/**
+ * A day the user may type or ask for. A mistyped year (0027, 9999) would make the
+ * planning walk for centuries. Not for calculated days: they may go further.
+ */
+export function estJourSaisi(texte: string): boolean {
+  return estJour(texte) && texte >= "2000-01-01" && texte <= "2099-12-31";
+}
+
 /** For Prisma @db.Date columns, which use midnight UTC. */
 export function versBase(jour: Jour): Date {
   if (!estJour(jour)) throw new Error(`Invalid day: ${jour}`);

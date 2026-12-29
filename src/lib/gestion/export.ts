@@ -232,12 +232,12 @@ const CASES: Record<Exclude<Case, null> | "BLOQUEE", [string, string]> = {
 
 function ongletGantt(classeur: ExcelJS.Workbook, vue: VueProjet, noms: Noms) {
   const lignes = calculsOperations(vue);
-  const { jours, lignes: cases } = grille(
+  const { jours, lignes: cases, tronque } = grille(
     lignes.map((l) => ({ ...l, id: l.operation.id, statut: l.operation.statut, debutReel: l.planifiee?.debut ?? null, finReelle: l.planifiee?.fin ?? null, marge: l.planifiee?.marge ?? null })),
     vue.calendrier,
   );
   const note = "Vert ✓ : terminée ou déjà fait. Orange ! : aucune marge, un retard décale la livraison. Bleu ~ : il reste de la marge. ? : marge inconnue. Gris ■ : bloquée.";
-  const f = feuille(classeur, "Gantt", "Gantt : une colonne par jour ouvré", note, [6, 45, 20, 31, 11, 10, ...jours.map(() => 4)]);
+  const f = feuille(classeur, "Gantt", "Gantt : une colonne par jour ouvré", tronque ? `${note} Seuls les ${jours.length} premiers jours sont affichés.` : note, [6, 45, 20, 31, 11, 10, ...jours.map(() => 4)]);
   const contenu = lignes.map(({ operation: o, planifiee: p }) => [
     o.numero,
     o.nom,

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EnTete, EtatVide } from "@/components/page";
 import { bouton, champ, etiquette } from "@/components/styles";
 import { lundi, premiereSemaine, quiFaitQuoi, tableauCharge } from "@/lib/charge";
-import { aujourdhui, estJour, formatJour } from "@/lib/dates";
+import { aujourdhui, estJourSaisi, formatJour } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { formatNombre } from "@/lib/formats";
 import { lireAtelier } from "@/lib/gestion/charge";
@@ -24,11 +24,11 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
   const vue = recherche.vue === "qui" ? "qui" : "charge";
   const projet = activite.projets.find((p) => String(p.id) === recherche.projet);
   const periode = lirePeriode(recherche.periode);
-  const date = recherche.date && estJour(recherche.date) ? recherche.date : jour;
+  const date = recherche.date && estJourSaisi(recherche.date) ? recherche.date : jour;
   // Another project with the date left as it was: that date belonged to the previous one.
   const changeDeProjet =
     recherche.projetAffiche !== undefined && recherche.projetAffiche !== (recherche.projet ?? "") && recherche.depuis === recherche.depuisAffiche;
-  const choisi = !changeDeProjet && recherche.depuis && estJour(recherche.depuis) ? recherche.depuis : null;
+  const choisi = !changeDeProjet && recherche.depuis && estJourSaisi(recherche.depuis) ? recherche.depuis : null;
   const depuis = lundi(choisi ?? (projet && premiereSemaine(activite, projet.id)) ?? jour);
 
   const adresse = (autres: Record<string, string>) => {

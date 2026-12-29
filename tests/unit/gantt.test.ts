@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { grille, type LigneGantt } from "@/lib/gantt";
+import { COLONNES_MAX, grille, type LigneGantt } from "@/lib/gantt";
 import { creerCalendrier } from "@/lib/planning/calendrier";
 
 const calendrier = creerCalendrier({ joursOuvres: [1, 2, 3, 4, 5], joursFermes: ["2027-01-13"] });
@@ -44,7 +44,14 @@ describe("Gantt grid", () => {
     expect(lignes[0]!.cases).toEqual(["FAIT", "CRITIQUE"]);
   });
 
+  it("stops after two years of columns, and says so", () => {
+    const g = grille([op(1, { troncons: ["2027-01-11", "2099-06-01"], marge: 0 })], calendrier);
+    expect([g.jours.length, g.jours[0], g.tronque]).toEqual([COLONNES_MAX, "2027-01-11", true]);
+    expect(g.lignes[0]!.cases).toHaveLength(COLONNES_MAX);
+    expect(grille([op(1, { troncons: ["2027-01-11"] })], calendrier).tronque).toBe(false);
+  });
+
   it("is empty without any date", () => {
-    expect(grille([op(1, { statut: "BLOQUEE" })], calendrier)).toEqual({ jours: [], lignes: [{ id: 1, cases: [] }] });
+    expect(grille([op(1, { statut: "BLOQUEE" })], calendrier)).toEqual({ jours: [], lignes: [{ id: 1, cases: [] }], tronque: false });
   });
 });

@@ -16,25 +16,32 @@ export default async function PageGantt({ params }: { params: Promise<{ id: stri
   const operations = lignesOperations(vue);
   if (!operations.length) return <EtatVide titre="Aucune opération">Ajoutez des opérations dans l’onglet « Opérations ».</EtatVide>;
 
-  const { jours, lignes } = grille(
+  const { jours, lignes, tronque } = grille(
     operations.map((o) => ({ ...o, marge: o.margeHeures })),
     vue.calendrier,
   );
   return (
-    <Diagramme
-      jours={jours.map((j) => ({ cle: j, court: formatJour(j).slice(0, 5), long: formatJourLong(j) }))}
-      lignes={operations.map((o, i) => ({
-        id: o.id,
-        numero: o.numero,
-        nom: o.nom,
-        groupe: `${o.ensemble} — ${o.piece}`,
-        bloquee: o.statut === "BLOQUEE",
-        debut: o.debut,
-        fin: o.fin,
-        marge: o.marge,
-        raisons: o.raisons,
-        cases: lignes[i]!.cases,
-      }))}
-    />
+    <>
+      {tronque && (
+        <p className="mb-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm">
+          ⚠ Le planning est très long : seuls les {jours.length} premiers jours sont affichés. Vérifiez les absences et les dates.
+        </p>
+      )}
+      <Diagramme
+        jours={jours.map((j) => ({ cle: j, court: formatJour(j).slice(0, 5), long: formatJourLong(j) }))}
+        lignes={operations.map((o, i) => ({
+          id: o.id,
+          numero: o.numero,
+          nom: o.nom,
+          groupe: `${o.ensemble} — ${o.piece}`,
+          bloquee: o.statut === "BLOQUEE",
+          debut: o.debut,
+          fin: o.fin,
+          marge: o.marge,
+          raisons: o.raisons,
+          cases: lignes[i]!.cases,
+        }))}
+      />
+    </>
   );
 }
