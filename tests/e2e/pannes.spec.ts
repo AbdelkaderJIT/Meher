@@ -15,6 +15,13 @@ test.beforeAll(async () => {
   execSync("npx tsx scripts/exemple.ts charger", { env: { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL }, stdio: "pipe" });
 });
 
+// The next files expect an empty database.
+test.afterAll(async () => {
+  const base = baseDeTest();
+  await vider(base);
+  await base.$disconnect();
+});
+
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
   await page.goto("/connexion");
