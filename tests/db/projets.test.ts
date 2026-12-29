@@ -278,6 +278,18 @@ describe("deleting a project", () => {
     expect(await compter()).toEqual(avant);
   });
 
+  it("is not held back by a remark without hours", async () => {
+    const id = await lancerDepuisModele();
+    const [op10, op20] = [await operation(id, 10), await operation(id, 20)];
+    const note = (operationId: number) => base.saisie.create({ data: { date: new Date("2027-01-11T00:00:00Z"), operationId, remarque: "Plan à revoir" } });
+    await note(op10.id);
+    await note(op20.id);
+    await projets.supprimerOperation(base, op10.id);
+    expect(await projets.sansTravailEnregistre(base, id)).toBe(true);
+    await projets.supprimer(base, id);
+    expect(await base.saisie.count({ where: { operationId: { in: [op10.id, op20.id] } } })).toBe(0);
+  });
+
   it("refuses a project with recorded hours", async () => {
     const { id } = await projetExemple();
     const avant = [await base.operation.count(), await base.saisie.count()];

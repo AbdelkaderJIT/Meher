@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heuresDisponibles, lundi, occupations, quiFaitQuoi, tableauCharge, type Activite, type OperationActivite } from "@/lib/charge";
+import { heuresDisponibles, lundi, occupations, premiereSemaine, quiFaitQuoi, tableauCharge, type Activite, type OperationActivite } from "@/lib/charge";
 import { creerCalendrier } from "@/lib/planning/calendrier";
 
 const calendrier = creerCalendrier({ joursOuvres: [1, 2, 3, 4, 5], joursFermes: ["2027-01-13"] });
@@ -90,6 +90,14 @@ describe("load table", () => {
     const t = tableauCharge(activite([op({ ouvriers: [2], troncons: [troncon("2027-01-11", 1)] }), op({ operationId: 2, sansDate: 5 })], { ouvriers }), { depuis: "2027-01-11" });
     expect(t.ouvriers.map((l) => l.nom)).toEqual(["O1", "O2"]);
     expect(t.sansDate).toBe(5);
+  });
+});
+
+describe("a line with a remark and no hours", () => {
+  it("is not work: no occupation, no week, no machine", () => {
+    const a = activite([op({ ouvriers: [1], machineId: 7, saisies: [saisie("2027-01-04", 1, 0, 0), saisie("2027-01-05", null, 0, 0)] })]);
+    expect(occupations(a.operations)).toEqual({ ouvriers: [], machines: [] });
+    expect(premiereSemaine(a)).toBeNull();
   });
 });
 

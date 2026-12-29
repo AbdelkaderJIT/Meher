@@ -274,11 +274,15 @@ export async function placerOperation(base: Base, id: number, cibleId: number) {
   });
 }
 
+/** Lines of the daily tracking with hours. The others only hold a remark. */
+const AVEC_HEURES = { OR: [{ heuresTravaillees: { gt: 0 } }, { heuresPerdues: { gt: 0 } }] };
+
 export async function supprimerOperation(base: Base, id: number) {
   await base.$transaction(async (tx) => {
-    if (await tx.saisie.count({ where: { operationId: id } })) {
+    if (await tx.saisie.count({ where: { operationId: id, ...AVEC_HEURES } })) {
       throw new ErreurMetier("Des heures sont enregistrées sur cette opération : elle ne peut pas être supprimée.");
     }
+    await tx.saisie.deleteMany({ where: { operationId: id } }); // remarks only
     const { projetId } = await tx.operation.delete({ where: { id } });
     await retirerGroupesVides(tx, projetId);
   });
@@ -386,7 +390,7 @@ export async function sansTravailEnregistre(base: Base | Tx, id: number) {
   const avecTravail = await base.operation.count({
     where: {
       projetId: id,
-      OR: [{ saisies: { some: {} } }, { debutReel: { not: null } }, { finReelle: { not: null } }, { heuresRestantes: { not: null } }],
+      OR: [{ saisies: { some: AVEC_HEURES } }, { debutReel: { not: null } }, { finReelle: { not: null } }, { heuresRestantes: { not: null } }],
     },
   });
   return avecTravail === 0;
@@ -399,6 +403,7 @@ export async function supprimer(base: Base, id: number) {
     if (!(await sansTravailEnregistre(tx, id))) {
       throw new ErreurMetier("Du travail a été enregistré sur ce projet : il ne peut pas être supprimé, seulement archivé après livraison.");
     }
+    await tx.saisie.deleteMany({ where: { operation: { projetId: id } } }); // remarks only
     // The operations first: a piece that still has operations cannot be removed.
     await tx.operation.deleteMany({ where: { projetId: id } });
     await tx.projet.delete({ where: { id } });

@@ -218,7 +218,8 @@ export async function enregistrer(base: PrismaClient, date: Jour, saisie: Saisie
         return `Opération ${o.numero} (${o.projet.numero})`;
       };
 
-      const lignes = saisie.lignes.filter((l) => l.heuresTravaillees > 0 || l.heuresPerdues > 0);
+      // A line without hours is kept for its remark.
+      const lignes = saisie.lignes.filter((l) => l.heuresTravaillees > 0 || l.heuresPerdues > 0 || l.remarque !== "");
       const parOuvrier = new Map<number, number>();
       for (const l of lignes) {
         if (l.heuresPerdues > 0 && l.causeId === null) throw new ErreurMetier(`${nom(l.operationId)} : choisissez une cause pour les heures perdues.`);

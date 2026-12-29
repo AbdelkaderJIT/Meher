@@ -60,13 +60,16 @@ export interface OccupationMachine {
 
 const arrondir = (n: number) => Math.round(n * 100) / 100;
 
+/** A line may hold only a remark: it is not work. */
+const avecHeures = (saisies: OperationActivite["saisies"]) => saisies.filter((s) => s.heuresTravaillees > 0 || s.heuresPerdues > 0);
+
 export function occupations(operations: Pick<OperationActivite, "operationId" | "projetId" | "ouvriers" | "machineId" | "saisies" | "troncons">[]) {
   const ouvriers: Occupation[] = [];
   const machines: OccupationMachine[] = [];
   for (const o of operations) {
     const base = { operationId: o.operationId, projetId: o.projetId };
     const jours = new Map<Jour, Map<number | null, Occupation>>();
-    for (const s of o.saisies) {
+    for (const s of avecHeures(o.saisies)) {
       const duJour = jours.get(s.jour) ?? new Map<number | null, Occupation>();
       jours.set(s.jour, duJour);
       const ligne = duJour.get(s.ouvrierId) ?? { ...base, jour: s.jour, ouvrierId: s.ouvrierId, heures: 0, perdues: 0, reel: true };
@@ -128,7 +131,7 @@ function operationsDe(activite: Activite, projetId?: number) {
 
 /** The first week with work: of the project, or of the workshop. */
 export function premiereSemaine(activite: Activite, projetId?: number): Jour | null {
-  const jours = operationsDe(activite, projetId).flatMap((o) => [...o.saisies.map((s) => s.jour), ...o.troncons.map((t) => t.jour)]);
+  const jours = operationsDe(activite, projetId).flatMap((o) => [...avecHeures(o.saisies).map((s) => s.jour), ...o.troncons.map((t) => t.jour)]);
   return jours.length ? lundi(jours.reduce((a, b) => (b < a ? b : a))) : null;
 }
 

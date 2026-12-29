@@ -198,6 +198,15 @@ describe("validating", () => {
   });
 });
 
+describe("a remark on a line without hours", () => {
+  it("is kept, without starting the operation", async () => {
+    const op60 = await operation(60);
+    await valider(LUNDI, (s) => Object.assign(ligneDe(s, op60.id), { heuresTravaillees: 0, remarque: "Tôle pas arrivée" }));
+    expect((await lire(LUNDI)).lignes.find((l) => l.operationId === op60.id)).toMatchObject({ travaillees: 0, perdues: 0, remarque: "Tôle pas arrivée" });
+    expect(await etatDe(60)).toEqual(["A_FAIRE", null, null]);
+  });
+});
+
 describe("correcting a validated day", () => {
   it("without any change, keeps everything", async () => {
     const etats = () => base.operation.findMany({ orderBy: { id: "asc" }, select: { statut: true, debutReel: true, finReelle: true, heuresRestantes: true } });
