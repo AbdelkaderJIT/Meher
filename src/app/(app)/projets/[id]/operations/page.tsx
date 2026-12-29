@@ -20,8 +20,8 @@ export default async function PageOperations({ params }: { params: Promise<{ id:
   const etat = vue.projet.archive ? "archivé" : vue.projet.statut === "LIVRE" ? "livré" : null;
   return (
     <>
-      <p className="mb-2 text-slate-600">{resumeOperations(vue.projet.operations)}</p>
-      {etat && <p className="mb-2 rounded-md border border-slate-300 bg-slate-100 px-3 py-2 text-sm">Ce projet est {etat} : ses opérations ne se modifient plus.</p>}
+      <p className="mb-3 text-doux">{resumeOperations(vue.projet.operations)}</p>
+      {etat && <p className="mb-2 rounded-md border border-trait bg-slate-200 px-4 py-3 text-sm">Ce projet est {etat} : ses opérations ne se modifient plus.</p>}
       <Tableau
         lectureSeule={etat !== null}
         projetId={vue.projet.id}
