@@ -6,9 +6,12 @@ Prices and limits below were read on 29/12/2026 on the providers' pages. Check t
 
 ## 1. Put the code on GitHub
 
-Create an **empty, private** repository on github.com (no README). Then, in the project folder, on the `main` branch:
+The code must be on the `main` branch first: until phase 8 is approved and merged, `main` has no `render.yaml`.
+
+Create an **empty, private** repository on github.com (no README). Then, in the project folder:
 
 ```
+git checkout main
 git remote add origin https://github.com/YOUR-NAME/YOUR-REPOSITORY.git
 git push -u origin main
 ```
@@ -63,9 +66,9 @@ The address is shown at the top of the service page on Render (`https://….onre
 
 ## 6. Bring the data you already entered on your computer (optional)
 
-1. If the example is loaded on your computer, remove it first: `npm run exemple:supprimer`.
-2. On your computer: **Paramètres → Sauvegarde → Télécharger la sauvegarde**.
-3. Online: **Paramètres → Sauvegarde**, choose the file, **Vérifier le fichier**, then **Remplacer toutes les données**.
+1. On your computer: **Paramètres → Sauvegarde → Télécharger la sauvegarde**. Keep this first file as it is.
+2. If the example is loaded on your computer, remove it: `npm run exemple:supprimer`. Then download a second backup.
+3. Online, with the latest file: **Paramètres → Sauvegarde**, choose the file, **Vérifier le fichier**, then **Remplacer toutes les données**.
 
 Both must run the same version of the code.
 
