@@ -7,13 +7,12 @@ import { creerCalendrier } from "@/lib/planning/calendrier";
 import { heuresRestantes } from "@/lib/planning/suivi";
 import { ErreurMetier } from "./erreur";
 import { calculer } from "./planning";
+import { verrouille } from "./projets";
 
 export type { SaisieJournee };
 
 const jour = (date: Date | null) => (date ? depuisBase(date) : null);
 const lancee = (statut: string) => statut === "EN_COURS" || statut === "EN_PAUSE";
-/** Delivered and archived projects are history: they are shown, never changed. */
-const verrouille = (p: { statut: string; archiveLe: Date | null }) => p.statut === "LIVRE" || p.archiveLe !== null;
 
 function veille(date: Jour): Jour {
   const d = versBase(date);
@@ -218,7 +217,8 @@ export async function enregistrer(base: PrismaClient, date: Jour, saisie: Saisie
         return `Opération ${o.numero} (${o.projet.numero})`;
       };
 
-      const lignes = saisie.lignes.filter((l) => l.heuresTravaillees > 0 || l.heuresPerdues > 0);
+      // A line without hours is kept for its remark.
+      const lignes = saisie.lignes.filter((l) => l.heuresTravaillees > 0 || l.heuresPerdues > 0 || l.remarque !== "");
       const parOuvrier = new Map<number, number>();
       for (const l of lignes) {
         if (l.heuresPerdues > 0 && l.causeId === null) throw new ErreurMetier(`${nom(l.operationId)} : choisissez une cause pour les heures perdues.`);
@@ -232,9 +232,17 @@ export async function enregistrer(base: PrismaClient, date: Jour, saisie: Saisie
         parOuvrier.set(cle, total);
       }
 
+      // The machine of the day is the one first recorded: a correction does not move
+      // the hours to the machine the operation has today.
+      const machineDe = (operationId: number) => {
+        const ancienne = anciennes.find((s) => s.operationId === operationId);
+        return ancienne ? ancienne.machineId : operations.get(operationId)!.machineId;
+      };
       await tx.saisie.deleteMany({ where: { date: jourBase, operationId: { in: ids } } });
       // A cause only goes with lost hours (the database requires it).
-      await tx.saisie.createMany({ data: lignes.map((l) => ({ ...l, causeId: l.heuresPerdues > 0 ? l.causeId : null, date: jourBase })) });
+      await tx.saisie.createMany({
+        data: lignes.map((l) => ({ ...l, causeId: l.heuresPerdues > 0 ? l.causeId : null, machineId: machineDe(l.operationId), date: jourBase })),
+      });
 
       const toutes = await tx.saisie.findMany({ where: { operationId: { in: ids } } });
       const reglages = new Map(saisie.operations.map((o) => [o.operationId, o]));

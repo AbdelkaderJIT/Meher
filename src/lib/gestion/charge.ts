@@ -51,6 +51,7 @@ export async function lireAtelier(base: PrismaClient, aujourdhui: Jour) {
           saisies: o.saisies.map((s) => ({
             jour: depuisBase(s.date),
             ouvrierId: s.ouvrierId,
+            machineId: s.machineId,
             heuresTravaillees: Number(s.heuresTravaillees),
             heuresPerdues: Number(s.heuresPerdues),
           })),
@@ -86,6 +87,7 @@ export async function lireAtelier(base: PrismaClient, aujourdhui: Jour) {
         modele: p.modele?.nom ?? null,
         priorite: p.priorite,
         statut: p.statut,
+        debut: depuisBase(p.dateDebut),
         promise,
         resultat,
         bilan,
@@ -105,6 +107,10 @@ export async function lireAtelier(base: PrismaClient, aujourdhui: Jour) {
       planning,
       metiersOuvriers: new Map(ouvriers.map((o) => [o.id, [o.metierId, ...o.metiersSecondaires.map((m) => m.metierId)]])),
       metiersOperations: new Map(projets.flatMap((p) => p.operations.map((o) => [o.id, o.metierId]))),
+      inactifs: {
+        ouvriers: new Set(ouvriers.filter((o) => !o.actif).map((o) => o.id)),
+        machines: new Set(machines.filter((m) => !m.actif).map((m) => m.id)),
+      },
     }),
   };
 }

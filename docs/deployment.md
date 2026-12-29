@@ -96,5 +96,5 @@ To change, edit `plan:` in `render.yaml` (`0.5c-512mb` is the smallest paid one)
 ## If something goes wrong
 
 - **The build fails on `db:deploy`:** `DATABASE_URL` is wrong. Fix it in the service's **Environment** page, then **Manual Deploy**.
-- **"Trop de tentatives":** wait 15 minutes.
+- **"Trop de tentatives":** wait 15 minutes. A browser where you have already logged in has its own limit: other people's attempts do not block it. A new browser can be refused while somebody else keeps trying.
 - **Anything else:** open **Logs** on the service page.

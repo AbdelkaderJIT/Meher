@@ -27,21 +27,21 @@ export default async function PageModele({ params }: { params: Promise<{ id: str
     <div className="space-y-6">
       <div>
         <Link href="/parametres/modeles" className="text-sm underline underline-offset-4">← Tous les modèles</Link>
-        <h2 className="mt-1 text-xl font-semibold">{modele.nom}</h2>
+        <h2 className="mt-1 text-2xl font-bold">{modele.nom}</h2>
         <p className="text-slate-600">{resumeOperations(modele.operations)}</p>
       </div>
       <details className={carte}>
-        <summary className="cursor-pointer font-medium">Renommer le modèle</summary>
+        <summary className="text-lg font-bold">Renommer le modèle</summary>
         <div className="mt-3">
           <Formulaire titre="Renommer le modèle" action={renommerModele.bind(null, modele.id)}><ChampNom aide="Chaudière type" valeur={modele.nom} /></Formulaire>
         </div>
       </details>
       <section>
-        <h3 className="mb-2 text-lg font-semibold">Caractéristiques</h3>
+        <h3 className="mb-3 text-xl font-bold">Caractéristiques</h3>
         <Caracteristiques enregistrer={enregistrerCaracteristiques.bind(null, modele.id)} initiales={modele.caracteristiques} />
       </section>
       <section>
-        <h3 className="mb-2 text-lg font-semibold">Opérations</h3>
+        <h3 className="mb-3 text-xl font-bold">Opérations</h3>
         <Operations modeleId={modele.id} operations={modele.operations} metiers={metiers} machines={machines} />
       </section>
     </div>

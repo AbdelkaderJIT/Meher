@@ -46,26 +46,26 @@ export default async function PageFiche({ params }: { params: Promise<{ id: stri
     <div className="space-y-6">
       <Changements id={projet.id} numero={projet.numero} statut={projet.statut} priorite={projet.priorite} archive={projet.archive} supprimable={supprimable} />
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Résultats</h2>
+        <h2 className="mb-3 text-2xl font-bold">Résultats</h2>
         <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {resultats.map(([nom, valeur]) => (
             <div key={nom} className={carte}>
-              <dt className="text-sm text-slate-600">{nom}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{valeur}</dd>
+              <dt className="text-sm text-doux">{nom}</dt>
+              <dd className="text-2xl font-bold tabular-nums">{valeur}</dd>
             </div>
           ))}
         </dl>
         <div className={`${carte} mt-2`}>
-          <h3 className="font-semibold">Temps perdu par cause</h3>
+          <h3 className="text-lg font-bold">Temps perdu par cause</h3>
           {causes.length ? (
             <ul className="mt-1 text-sm">{causes.map(([cause, h]) => <li key={cause}>{cause} : {heures(h)}</li>)}</ul>
           ) : (
-            <p className="mt-1 text-sm text-slate-600">Aucun temps perdu enregistré.</p>
+            <p className="mt-1 text-sm text-doux">Aucun temps perdu enregistré.</p>
           )}
         </div>
       </section>
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Informations</h2>
+        <h2 className="mb-3 text-2xl font-bold">Informations</h2>
         <div className={carte}>
           <Formulaire titre="Informations du projet" action={enregistrerFiche.bind(null, projet.id)}>
             <ChampsFiche valeurs={projet} />
@@ -73,7 +73,7 @@ export default async function PageFiche({ params }: { params: Promise<{ id: stri
         </div>
       </section>
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Caractéristiques techniques</h2>
+        <h2 className="mb-3 text-2xl font-bold">Caractéristiques techniques</h2>
         <Caracteristiques enregistrer={enregistrerCaracteristiques.bind(null, projet.id)} initiales={projet.caracteristiques} />
       </section>
     </div>

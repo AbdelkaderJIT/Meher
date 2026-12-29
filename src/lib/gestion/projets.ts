@@ -183,6 +183,16 @@ export async function enregistrerCaracteristiques(base: Base, projetId: number, 
 
 // ---------------------------------------------------------------- Operations
 
+/** Delivered and archived projects are never changed. */
+export const verrouille = (p: { statut: string; archiveLe: Date | null }) => p.statut === "LIVRE" || p.archiveLe !== null;
+
+function refuserSiVerrouille(p: { numero: string; statut: string; archiveLe: Date | null }) {
+  if (verrouille(p)) throw new ErreurMetier(`Le projet ${p.numero} est livré ou archivé : il ne se modifie plus.`);
+}
+const projetModifiable = async (tx: Tx, id: number) => refuserSiVerrouille(await tx.projet.findUniqueOrThrow({ where: { id } }));
+const operationModifiable = async (tx: Tx, id: number) =>
+  refuserSiVerrouille((await tx.operation.findUniqueOrThrow({ where: { id }, include: { projet: true } })).projet);
+
 async function trouverPiece(tx: Tx, projetId: number, ensemble: string, piece: string) {
   const e =
     (await tx.ensemble.findUnique({ where: { projetId_nom: { projetId, nom: ensemble } } })) ??
@@ -220,6 +230,7 @@ const dateMachine = (avant: { machineId: number | null; machineAffecteeLe: Date 
 export async function enregistrerOperation(base: Base, projetId: number, id: number | null, saisie: SaisieOperationProjet, aujourdhui: Jour) {
   const { numero, ensemble, piece, apres, ouvriers, ...champs } = saisie;
   await base.$transaction(async (tx) => {
+    await projetModifiable(tx, projetId);
     const operations = await tx.operation.findMany({ where: { projetId }, orderBy: PAR_ORDRE, include: { dependances: true } });
     const avant = operations.find((o) => o.id === id) ?? null;
     if (id !== null && !avant) throw new ErreurMetier("Cette opération n’existe plus.");
@@ -245,11 +256,15 @@ export async function enregistrerOperation(base: Base, projetId: number, id: num
 }
 
 export async function affecterOuvriers(base: Base, operationId: number, ouvriers: number[], aujourdhui: Jour) {
-  await base.$transaction((tx) => ecrireOuvriers(tx, operationId, ouvriers, aujourdhui));
+  await base.$transaction(async (tx) => {
+    await operationModifiable(tx, operationId);
+    await ecrireOuvriers(tx, operationId, ouvriers, aujourdhui);
+  });
 }
 
 export async function affecterMachine(base: Base, operationId: number, machineId: number | null, aujourdhui: Jour) {
   await base.$transaction(async (tx) => {
+    await operationModifiable(tx, operationId);
     const avant = await tx.operation.findUniqueOrThrow({ where: { id: operationId } });
     await tx.operation.update({ where: { id: operationId }, data: { machineId, machineAffecteeLe: dateMachine(avant, machineId, aujourdhui) } });
   });
@@ -262,6 +277,7 @@ async function voisines(tx: Tx, operationId: number) {
 
 export async function deplacerOperation(base: Base, id: number, sens: "haut" | "bas") {
   await base.$transaction(async (tx) => {
+    await operationModifiable(tx, id);
     const liste = await voisines(tx, id);
     const voisine = liste[liste.findIndex((o) => o.id === id) + (sens === "haut" ? -1 : 1)];
     if (voisine) for (const { id: x, ordre } of placer(liste, id, voisine.id)) await tx.operation.update({ where: { id: x }, data: { ordre } });
@@ -270,15 +286,21 @@ export async function deplacerOperation(base: Base, id: number, sens: "haut" | "
 
 export async function placerOperation(base: Base, id: number, cibleId: number) {
   await base.$transaction(async (tx) => {
+    await operationModifiable(tx, id);
     for (const { id: x, ordre } of placer(await voisines(tx, id), id, cibleId)) await tx.operation.update({ where: { id: x }, data: { ordre } });
   });
 }
 
+/** Lines of the daily tracking with hours. The others only hold a remark. */
+const AVEC_HEURES = { OR: [{ heuresTravaillees: { gt: 0 } }, { heuresPerdues: { gt: 0 } }] };
+
 export async function supprimerOperation(base: Base, id: number) {
   await base.$transaction(async (tx) => {
-    if (await tx.saisie.count({ where: { operationId: id } })) {
+    await operationModifiable(tx, id);
+    if (await tx.saisie.count({ where: { operationId: id, ...AVEC_HEURES } })) {
       throw new ErreurMetier("Des heures sont enregistrées sur cette opération : elle ne peut pas être supprimée.");
     }
+    await tx.saisie.deleteMany({ where: { operationId: id } }); // remarks only
     const { projetId } = await tx.operation.delete({ where: { id } });
     await retirerGroupesVides(tx, projetId);
   });
@@ -286,6 +308,7 @@ export async function supprimerOperation(base: Base, id: number) {
 
 export async function bloquer(base: Base, id: number, bloquee: boolean) {
   await base.$transaction(async (tx) => {
+    await operationModifiable(tx, id);
     // Lost hours alone do not start an operation.
     const o = await tx.operation.findUniqueOrThrow({ where: { id }, include: { _count: { select: { saisies: { where: { heuresTravaillees: { gt: 0 } } } } } } });
     if (o.statut === "TERMINEE") throw new ErreurMetier("Cette opération est terminée.");
@@ -357,6 +380,7 @@ export async function lancer(base: Base, id: number, aujourdhui: Jour) {
 
 export async function changerPriorite(base: Base, id: number, priorite: Priorite) {
   await base.$transaction(async (tx) => {
+    await projetModifiable(tx, id);
     const { priorite: ancienne } = await tx.projet.findUniqueOrThrow({ where: { id } });
     if (ancienne === priorite) return;
     await tx.projet.update({ where: { id }, data: { priorite } });
@@ -386,7 +410,7 @@ export async function sansTravailEnregistre(base: Base | Tx, id: number) {
   const avecTravail = await base.operation.count({
     where: {
       projetId: id,
-      OR: [{ saisies: { some: {} } }, { debutReel: { not: null } }, { finReelle: { not: null } }, { heuresRestantes: { not: null } }],
+      OR: [{ saisies: { some: AVEC_HEURES } }, { debutReel: { not: null } }, { finReelle: { not: null } }, { heuresRestantes: { not: null } }],
     },
   });
   return avecTravail === 0;
@@ -399,6 +423,7 @@ export async function supprimer(base: Base, id: number) {
     if (!(await sansTravailEnregistre(tx, id))) {
       throw new ErreurMetier("Du travail a été enregistré sur ce projet : il ne peut pas être supprimé, seulement archivé après livraison.");
     }
+    await tx.saisie.deleteMany({ where: { operation: { projetId: id } } }); // remarks only
     // The operations first: a piece that still has operations cannot be removed.
     await tx.operation.deleteMany({ where: { projetId: id } });
     await tx.projet.delete({ where: { id } });

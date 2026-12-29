@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heuresDisponibles, lundi, occupations, quiFaitQuoi, tableauCharge, type Activite, type OperationActivite } from "@/lib/charge";
+import { heuresDisponibles, lundi, occupations, premiereSemaine, quiFaitQuoi, tableauCharge, type Activite, type OperationActivite } from "@/lib/charge";
 import { creerCalendrier } from "@/lib/planning/calendrier";
 
 const calendrier = creerCalendrier({ joursOuvres: [1, 2, 3, 4, 5], joursFermes: ["2027-01-13"] });
@@ -18,7 +18,7 @@ const op = (autre: Partial<OperationActivite> = {}): OperationActivite => ({
   sansDate: 0,
   ...autre,
 });
-const saisie = (jour: string, ouvrierId: number | null, heuresTravaillees: number, heuresPerdues = 0) => ({ jour, ouvrierId, heuresTravaillees, heuresPerdues });
+const saisie = (jour: string, ouvrierId: number | null, heuresTravaillees: number, heuresPerdues = 0, machineId: number | null = 7) => ({ jour, ouvrierId, machineId, heuresTravaillees, heuresPerdues });
 const troncon = (jour: string, heures: number) => ({ jour, debut: 0, fin: heures });
 const ouvrier = (id: number, autre: Partial<Activite["ouvriers"][number]> = {}) => ({ id, nom: `O${id}`, actif: true, metierId: 1, metier: "Soudeur", absences: [], ...autre });
 const activite = (operations: OperationActivite[], autre: Partial<Activite> = {}): Activite => ({
@@ -90,6 +90,29 @@ describe("load table", () => {
     const t = tableauCharge(activite([op({ ouvriers: [2], troncons: [troncon("2027-01-11", 1)] }), op({ operationId: 2, sansDate: 5 })], { ouvriers }), { depuis: "2027-01-11" });
     expect(t.ouvriers.map((l) => l.nom)).toEqual(["O1", "O2"]);
     expect(t.sansDate).toBe(5);
+  });
+});
+
+describe("a deactivated worker or machine", () => {
+  it("gives no available hours, except in weeks already worked", () => {
+    const a = activite(
+      [op({ ouvriers: [2], machineId: 7, saisies: [saisie("2027-01-04", 1, 8)], troncons: [troncon("2027-01-18", 8)] })],
+      { ouvriers: [ouvrier(1, { actif: false }), ouvrier(2)], machines: [{ id: 7, nom: "Rouleuse", actif: false, absences: [] }] },
+    );
+    const t = tableauCharge(a, { depuis: "2027-01-04" });
+    const disponibles = (l: { semaines: { disponibles: number | null }[] }) => l.semaines.map((s) => s.disponibles);
+    expect(disponibles(t.ouvriers[0]!)).toEqual([40, 0, 0]);
+    expect(disponibles(t.machines[0]!)).toEqual([40, 0, 0]);
+    // The métier only has the worker still there, plus the week the other one worked.
+    expect(disponibles(t.metiers[0]!)).toEqual([80, 40, 40]);
+  });
+});
+
+describe("a line with a remark and no hours", () => {
+  it("is not work: no occupation, no week, no machine", () => {
+    const a = activite([op({ ouvriers: [1], machineId: 7, saisies: [saisie("2027-01-04", 1, 0, 0), saisie("2027-01-05", null, 0, 0)] })]);
+    expect(occupations(a.operations)).toEqual({ ouvriers: [], machines: [] });
+    expect(premiereSemaine(a)).toBeNull();
   });
 });
 

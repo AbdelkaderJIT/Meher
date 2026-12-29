@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import type { Resultat } from "@/lib/resultat";
+import { appeler } from "./appeler";
 
 const BORD = 90; // px
 const PAS = 18;
@@ -38,12 +39,12 @@ export function PoigneeGlisser({ id, numero, placer }: Props) {
         onPointerUp={(e) => {
           const ligne = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-operation]");
           const cible = Number(ligne?.dataset.operation);
-          if (cible && cible !== id) demarrer(async () => setEtat(await placer(id, cible)));
+          if (cible && cible !== id) demarrer(async () => setEtat(await appeler(() => placer(id, cible))));
         }}
       >
         ⠿
       </button>
-      {etat.erreur && <span role="alert" className="text-red-800">{etat.erreur}</span>}
+      {etat.erreur && <span role="alert" className="font-bold text-rouge">{etat.erreur}</span>}
     </>
   );
 }

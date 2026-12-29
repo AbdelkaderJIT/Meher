@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { appeler } from "@/components/appeler";
 import { Message } from "@/components/formulaire";
 import { bouton, boutonPrincipal, champ, etiquette } from "@/components/styles";
 import type { Resultat } from "@/lib/resultat";
@@ -22,7 +23,7 @@ export function Restauration() {
     donnees.set("fichier", fichier);
     setEtat({});
     demarrer(async () => {
-      const resultat = await action(donnees);
+      const resultat: Resultat = await appeler(() => action(donnees));
       setEtat(resultat);
       apres(resultat);
     });

@@ -1,4 +1,4 @@
-import { aujourdhui, estJour } from "@/lib/dates";
+import { aujourdhui, estJourSaisi } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { exportCharge } from "@/lib/gestion/export";
 import { lirePeriode } from "@/lib/periode";
@@ -13,7 +13,7 @@ export async function GET(requete: Request) {
   const jour = aujourdhui();
   const lireJour = (nom: string) => {
     const texte = recherche.get(nom);
-    return texte && estJour(texte) ? texte : jour;
+    return texte && estJourSaisi(texte) ? texte : jour;
   };
   return telecharger(await exportCharge(db(), { depuis: lireJour("depuis"), periode: lirePeriode(recherche.get("periode")), date: lireJour("date") }, jour));
 }

@@ -4,6 +4,8 @@ Vous affectez les ouvriers. L’application calcule les dates. Elle ne choisit e
 
 ## 1. Préparer l’atelier (menu « Paramètres »)
 
+L’écran d’accueil des paramètres (« Vue d’ensemble ») montre les ouvriers, les horaires, les jours fermés, les machines et les modèles, avec un bouton « + » pour ajouter.
+
 | Rubrique | À saisir |
 |---|---|
 | Général | Nom de l’entreprise, heures par jour, jours ouvrés, taux d’absences imprévues (0 = sans effet) |
@@ -15,36 +17,37 @@ Vous affectez les ouvriers. L’application calcule les dates. Elle ne choisit e
 | Causes de temps perdu | La liste proposée dans le suivi du jour |
 | Modèles | Vos chaudières types : ensembles, pièces, opérations, heures, enchaînement |
 
-Un ouvrier, une machine ou un modèle déjà utilisé ne se supprime pas : utilisez « Désactiver ».
+Un ouvrier, une machine ou un modèle déjà utilisé ne se supprime pas : utilisez « Désactiver ». S’il reste affecté à du travail non terminé, l’accueil le signale : l’application ne le retire jamais elle-même.
 
 ## 2. Créer et lancer un projet (menu « Projets »)
 
-1. « Nouveau projet » : choisissez un modèle (ou partez de zéro), la priorité, la date de début et la livraison promise, puis « Créer ».
-2. Onglet « Opérations » : affectez les ouvriers et les machines. Vous pouvez ajouter, modifier, déplacer ou bloquer une opération. Cliquez sur son nom pour voir **pourquoi elle commence à ce moment**.
+1. « + Nouveau projet » (à l’accueil) ou « Nouveau projet » : choisissez un modèle (ou partez de zéro), la priorité, la date de début et la livraison promise, puis « Créer ».
+2. Onglet « Opérations » : les opérations sont rangées par ensemble, cliquez sur un ensemble pour l’ouvrir (ou « Tout ouvrir »). Affectez les ouvriers et les machines. Vous pouvez ajouter, modifier, déplacer ou bloquer une opération. Cliquez sur son nom pour voir **pourquoi elle commence à ce moment**.
 3. « Lancer » : l’application montre d’abord l’effet sur les autres projets. « Confirmer » ou « Annuler ».
 
 Tant qu’un projet est « Planifié », ses dates sont une **estimation** et il n’occupe personne. Changer la priorité ou mettre en pause montre aussi l’effet avant de confirmer.
 
 **Supprimer un projet :** le bouton « Supprimer » de la fiche n’existe que si **aucun travail** n’a été enregistré (un essai, une erreur). La suppression est définitive.
 
-**Terminer un projet :** quand toutes les opérations sont terminées, « Marquer livré », puis « Archiver » pour le retirer de la liste. Les projets livrés alimentent le « Temps réel moyen » des opérations de chaque modèle : le temps prévu ne change que si vous cliquez sur « Utiliser ».
+**Terminer un projet :** quand toutes les opérations sont terminées, « Marquer livré », puis « Archiver » pour le retirer de la liste. Les projets livrés alimentent le « Temps réel moyen » des opérations de chaque modèle : le temps prévu ne change que si vous cliquez sur « Utiliser ». Les opérations d’un projet livré ou archivé ne se modifient plus ; la fiche (client, commande, remarques) reste corrigeable.
 
 ## 3. Chaque jour (menu « Suivi du jour »)
 
-La journée est déjà remplie comme prévu. Corrigez seulement les exceptions, puis **« Valider la journée »** :
+La journée est déjà remplie comme prévu, avec un bloc par ouvrier. Si tout s’est passé comme prévu, ne touchez à rien et **« Valider la journée »**. Sinon, cliquez sur **« Problème »** à côté de l’ouvrier pour ouvrir ses lignes (« Comme prévu » annule vos changements pour cet ouvrier ; « Tout détailler » ouvre tout) :
 
 - heures travaillées différentes ;
 - heures perdues, avec leur **cause** ;
 - case « Terminée », ou « Nouveau reste (h) » s’il reste plus ou moins de travail que prévu ;
-- « Travail non prévu » pour ajouter une ligne.
+- « Travail non prévu » pour ajouter une ligne ;
+- une remarque, même sur une ligne sans heures.
 
 La validation est facultative et ne bloque jamais rien. Les jours se valident dans l’ordre. Pour corriger un jour validé, ouvrez-le puis « Enregistrer les corrections ». Tant que des jours passés ne sont pas validés, les dates sont **provisoires**.
 
 ## 4. Suivre l’atelier
 
-- **Tableau de bord :** avancement, fin prévue, retard, travail du jour et alertes. Une alerte avertit, elle ne bloque jamais.
-- **Gantt** (dans un projet) : ✓ fait, ! sans marge, ~ avec de la marge, ■ bloquée.
-- **Charge :** heures occupées et disponibles par semaine. « Qui fait quoi » par jour, semaine ou mois.
+- **Accueil :** avancement, fin prévue, retard, « À surveiller » (les alertes) et « Aujourd’hui ». Une alerte avertit, elle ne bloque jamais.
+- **Gantt** (dans un projet) : une ligne par ensemble, à ouvrir pour voir les opérations. ✓ terminé, ! un retard décale la livraison, ~ il reste de la marge, ? marge inconnue, ■ bloqué.
+- **Charge :** « Charge par semaine » (heures occupées et disponibles) et « Qui fait quoi » par jour, semaine ou mois.
 - **Exporter en Excel :** sur la fiche d’un projet, et sur l’écran Charge pour tous les projets.
 
 ## 5. Ne pas confondre

@@ -18,8 +18,17 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("Adresse e-mail").fill(COMPTE_TEST.email);
   await page.getByLabel("Mot de passe").fill(COMPTE_TEST.motDePasse);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /en cours$/ })).toBeVisible();
 });
+
+/** The parts start closed, except the first one with work left. */
+const toutOuvrir = async (page: Page) => {
+  await expect(async () => {
+    const tout = page.getByRole("button", { name: "Tout ouvrir" });
+    if (await tout.isVisible()) await tout.click();
+    await expect(page.getByRole("button", { name: "Tout fermer" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+};
 
 async function ouvrir(page: Page, numero: string, onglet?: "Opérations" | "Gantt") {
   await page.goto("/projets");
@@ -28,6 +37,7 @@ async function ouvrir(page: Page, numero: string, onglet?: "Opérations" | "Gant
   if (!onglet) return;
   await page.getByRole("navigation", { name: "Onglets du projet" }).getByRole("link", { name: onglet }).click();
   await expect(page.getByRole("navigation", { name: "Onglets du projet" }).getByRole("link", { name: onglet })).toHaveAttribute("aria-current", "page");
+  await toutOuvrir(page);
 }
 const resultat = (page: Page, nom: string) => page.locator("dl > div").filter({ has: page.getByText(nom, { exact: true }) }).locator("dd");
 const ligne = (page: Page, numero: number) => page.locator(`tr[data-numero="${numero}"]`);
@@ -88,6 +98,33 @@ test("supprimer un projet sans travail enregistré, avec confirmation", async ({
   await expect(page.getByRole("link", { name: "P-2027-001" })).toBeVisible();
 });
 
+test("un projet archivé se consulte mais ne se modifie plus", async ({ page }) => {
+  await page.goto("/projets");
+  await page.getByText("Nouveau projet").click();
+  const f = page.getByRole("form", { name: "Nouveau projet" });
+  await f.getByLabel("Numéro").fill("ESSAI-ARCHIVE");
+  await f.getByLabel("Modèle").selectOption({ label: "Vapeur 2 t/h, 3 parcours" });
+  await f.getByLabel("Date de début").fill("2027-01-13");
+  await f.getByRole("button", { name: "Créer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ESSAI-ARCHIVE" })).toBeVisible();
+  await page.getByRole("button", { name: "Archiver" }).click();
+  await expect(page.getByRole("button", { name: "Désarchiver" })).toBeVisible();
+  await expect(page.getByLabel("Priorité")).toBeDisabled();
+
+  const onglets = page.getByRole("navigation", { name: "Onglets du projet" });
+  await onglets.getByRole("link", { name: "Opérations" }).click();
+  await toutOuvrir(page);
+  await expect(page.getByText("Ce projet est archivé : ses opérations ne se modifient plus.")).toBeVisible();
+  await expect(page.locator("tr[data-numero]")).toHaveCount(45);
+  await expect(page.locator("main table tr[data-numero] button")).toHaveCount(45); // only the names, which show the details
+  await expect(page.locator("main table select, main table input")).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Ajouter une opération" })).toHaveCount(0);
+
+  await onglets.getByRole("link", { name: "Fiche" }).click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Projets" })).toBeVisible();
+});
+
 test("Gantt : couleurs avec un signe, et l’explication au clic", async ({ page }, info) => {
   await ouvrir(page, "P-2027-001", "Gantt");
   const sortes = (n: number) => ligne(page, n).locator("td[data-sorte]").evaluateAll((l) => [...new Set(l.map((x) => x.getAttribute("data-sorte")))]);
@@ -112,6 +149,7 @@ test("nouveau projet depuis le modèle : affecter, voir l’effet, lancer", asyn
   await expect(resultat(page, "Fin prévue aujourd’hui")).toContainText("(estimation)");
 
   await page.getByRole("navigation", { name: "Onglets du projet" }).getByRole("link", { name: "Opérations" }).click();
+  await toutOuvrir(page);
   await expect(page.locator("tr[data-numero]")).toHaveCount(45);
   const soixante = ligne(page, 60);
   await expect(soixante).toContainText("Non affectée");
@@ -140,6 +178,7 @@ test("nouveau projet depuis le modèle : affecter, voir l’effet, lancer", asyn
 });
 
 test("opérations : glisser, monter, bloquer, supprimer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1600 }); // the dragged rows must be on screen
   await ouvrir(page, "P-2027-002", "Opérations");
   const poignee = await page.getByRole("button", { name: "Glisser l’opération 30", exact: true }).boundingBox();
   const cible = await ligne(page, 10).boundingBox();
@@ -159,6 +198,7 @@ test("opérations : glisser, monter, bloquer, supprimer", async ({ page }) => {
   await expect(ligne(page, 60)).toContainText("Bloquée");
 
   await page.getByRole("navigation", { name: "Onglets du projet" }).getByRole("link", { name: "Opérations" }).click();
+  await toutOuvrir(page);
   await page.getByRole("button", { name: "Débloquer l’opération 60", exact: true }).click();
   await expect(ligne(page, 60)).toContainText("À faire");
   const question = page.waitForEvent("dialog");

@@ -4,6 +4,8 @@ import * as journees from "@/lib/gestion/journee";
 import { calculer } from "@/lib/gestion/planning";
 import * as projets from "@/lib/gestion/projets";
 import { commePrevu } from "@/lib/journee";
+import { occupations } from "@/lib/charge";
+import { lireAtelier } from "@/lib/gestion/charge";
 import { bilanProjet } from "@/lib/planning/suivi";
 import { baseDeTest, vider } from "../base";
 
@@ -196,6 +198,15 @@ describe("validating", () => {
   });
 });
 
+describe("a remark on a line without hours", () => {
+  it("is kept, without starting the operation", async () => {
+    const op60 = await operation(60);
+    await valider(LUNDI, (s) => Object.assign(ligneDe(s, op60.id), { heuresTravaillees: 0, remarque: "Tôle pas arrivée" }));
+    expect((await lire(LUNDI)).lignes.find((l) => l.operationId === op60.id)).toMatchObject({ travaillees: 0, perdues: 0, remarque: "Tôle pas arrivée" });
+    expect(await etatDe(60)).toEqual(["A_FAIRE", null, null]);
+  });
+});
+
 describe("correcting a validated day", () => {
   it("without any change, keeps everything", async () => {
     const etats = () => base.operation.findMany({ orderBy: { id: "asc" }, select: { statut: true, debutReel: true, finReelle: true, heuresRestantes: true } });
@@ -243,6 +254,45 @@ describe("correcting a validated day", () => {
     await valider(MARDI);
     const op60 = await operation(60);
     await expect(valider(LUNDI, (s) => (reglage(s, op60.id).terminee = true))).rejects.toThrow("après ce jour");
+  });
+});
+
+describe("the machine of recorded hours", () => {
+  /** Machine hours of one day, by machine id. */
+  const machinesDu = async (date: string) => {
+    const { activite } = await lireAtelier(base, LOIN);
+    return occupations(activite.operations)
+      .machines.filter((m) => m.jour === date)
+      .map((m) => [m.machineId, m.heures])
+      .sort();
+  };
+  /** An operation on a machine that has hours on Monday. */
+  const surMachine = async () => {
+    const ids = (await lire(LUNDI)).lignes.map((l) => l.operationId);
+    return base.operation.findFirstOrThrow({ where: { id: { in: ids }, machineId: { not: null } }, orderBy: { id: "asc" } });
+  };
+
+  it("stays when the operation changes machine afterwards, even if the day is corrected", async () => {
+    const o = await surMachine();
+    await valider(LUNDI);
+    const avant = await machinesDu(LUNDI);
+    expect(avant.map((m) => m[0])).toContain(o.machineId);
+
+    const autre = await base.machine.create({ data: { nom: "Machine de rechange" } });
+    for (const machineId of [autre.id, null]) {
+      await projets.affecterMachine(base, o.id, machineId, LOIN);
+      expect(await machinesDu(LUNDI)).toEqual(avant);
+      await valider(LUNDI);
+      expect(await machinesDu(LUNDI)).toEqual(avant);
+    }
+  });
+
+  it("cannot be deleted while hours are recorded on it", async () => {
+    const o = await surMachine();
+    await valider(LUNDI);
+    await base.operation.updateMany({ where: { machineId: o.machineId }, data: { machineId: null } });
+    await base.modeleOperation.updateMany({ where: { machineId: o.machineId }, data: { machineId: null } });
+    await expect(base.machine.delete({ where: { id: o.machineId! } })).rejects.toMatchObject({ code: "P2003" });
   });
 });
 

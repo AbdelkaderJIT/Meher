@@ -16,7 +16,7 @@ const moisSuivant = (j: Jour, sens: 1 | -1) => {
 /** The days of the period, and the first day of the periods before and after. */
 export function periodeDe(periode: Periode, date: Jour, activite: Pick<Activite, "joursOuvres" | "operations">) {
   // Days worked outside the usual week, if the settings changed since, stay visible.
-  const travailles = new Set(activite.operations.flatMap((o) => o.saisies.map((s) => s.jour)));
+  const travailles = new Set(activite.operations.flatMap((o) => o.saisies.filter((s) => s.heuresTravaillees > 0 || s.heuresPerdues > 0).map((s) => s.jour)));
   const ouvre = (j: Jour) => activite.joursOuvres.includes(versBase(j).getUTCDay() || 7) || travailles.has(j);
   const voisin = (sens: 1 | -1) => {
     let j = ajouterJours(date, sens);

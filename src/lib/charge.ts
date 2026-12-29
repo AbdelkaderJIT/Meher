@@ -21,7 +21,8 @@ export interface OperationActivite {
   terminee: boolean;
   ouvriers: number[];
   machineId: number | null;
-  saisies: { jour: Jour; ouvrierId: number | null; heuresTravaillees: number; heuresPerdues: number }[];
+  /** machineId: the machine used that day, which may differ from today's. */
+  saisies: { jour: Jour; ouvrierId: number | null; machineId: number | null; heuresTravaillees: number; heuresPerdues: number }[];
   /** Planned work, from the planning engine. */
   troncons: { jour: Jour; debut: number; fin: number }[];
   /** Work left that has no date (blocked, paused): it cannot be in any week. */
@@ -55,9 +56,13 @@ export interface OccupationMachine {
   jour: Jour;
   machineId: number;
   heures: number;
+  reel: boolean;
 }
 
 const arrondir = (n: number) => Math.round(n * 100) / 100;
+
+/** A line may hold only a remark: it is not work. */
+const avecHeures = (saisies: OperationActivite["saisies"]) => saisies.filter((s) => s.heuresTravaillees > 0 || s.heuresPerdues > 0);
 
 export function occupations(operations: Pick<OperationActivite, "operationId" | "projetId" | "ouvriers" | "machineId" | "saisies" | "troncons">[]) {
   const ouvriers: Occupation[] = [];
@@ -65,7 +70,7 @@ export function occupations(operations: Pick<OperationActivite, "operationId" | 
   for (const o of operations) {
     const base = { operationId: o.operationId, projetId: o.projetId };
     const jours = new Map<Jour, Map<number | null, Occupation>>();
-    for (const s of o.saisies) {
+    for (const s of avecHeures(o.saisies)) {
       const duJour = jours.get(s.jour) ?? new Map<number | null, Occupation>();
       jours.set(s.jour, duJour);
       const ligne = duJour.get(s.ouvrierId) ?? { ...base, jour: s.jour, ouvrierId: s.ouvrierId, heures: 0, perdues: 0, reel: true };
@@ -75,14 +80,15 @@ export function occupations(operations: Pick<OperationActivite, "operationId" | 
     }
     for (const [jour, duJour] of jours) {
       ouvriers.push(...duJour.values());
-      // Two workers for 4 h occupy the machine for 4 h, not 8.
-      if (o.machineId !== null) machines.push({ jour, machineId: o.machineId, heures: Math.max(...[...duJour.values()].map((l) => l.heures)) });
+      // Two workers for 4 h occupy the machine for 4 h, not 8. The lines of a day share their machine.
+      const machineId = o.saisies.find((s) => s.jour === jour)!.machineId;
+      if (machineId !== null) machines.push({ jour, machineId, heures: Math.max(...[...duJour.values()].map((l) => l.heures)), reel: true });
     }
     for (const t of o.troncons) {
       const heures = t.fin - t.debut;
       // Everyone in a team is busy for the whole time.
       for (const ouvrierId of o.ouvriers.length ? o.ouvriers : [null]) ouvriers.push({ ...base, jour: t.jour, ouvrierId, heures, perdues: 0, reel: false });
-      if (o.machineId !== null) machines.push({ jour: t.jour, machineId: o.machineId, heures });
+      if (o.machineId !== null) machines.push({ jour: t.jour, machineId: o.machineId, heures, reel: false });
     }
   }
   return { ouvriers, machines };
@@ -126,7 +132,7 @@ function operationsDe(activite: Activite, projetId?: number) {
 
 /** The first week with work: of the project, or of the workshop. */
 export function premiereSemaine(activite: Activite, projetId?: number): Jour | null {
-  const jours = operationsDe(activite, projetId).flatMap((o) => [...o.saisies.map((s) => s.jour), ...o.troncons.map((t) => t.jour)]);
+  const jours = operationsDe(activite, projetId).flatMap((o) => [...avecHeures(o.saisies).map((s) => s.jour), ...o.troncons.map((t) => t.jour)]);
   return jours.length ? lundi(jours.reduce((a, b) => (b < a ? b : a))) : null;
 }
 
@@ -159,16 +165,22 @@ export function tableauCharge(activite: Activite, { depuis, projetId }: { depuis
     semaines: heures.map((h, i) => ({ heures: arrondir(h), disponibles: disponibles[i]! })),
     total: arrondir(heures.reduce((a, b) => a + b, 0)),
   });
-  const disponibles = (absences: Absence[]) => jours.map((j) => heuresDisponibles(calendrier, absences, j, activite.heuresParJour));
+  // Someone deactivated gives no more hours; the weeks they did work keep theirs.
+  const disponibles = (actif: boolean, absences: Absence[], siennes: { jour: Jour; reel: boolean }[]) => {
+    const travaillees = new Set(siennes.filter((o) => o.reel).map((o) => lundi(o.jour)));
+    return jours.map((j, i) => (actif || travaillees.has(semaines[i]!) ? heuresDisponibles(calendrier, absences, j, activite.heuresParJour) : 0));
+  };
   // Inactive workers and machines only appear with hours.
   const utile = (actif: boolean, l: LigneCharge) => actif || l.total > 0;
 
   const lignesOuvriers = activite.ouvriers.flatMap((w) => {
-    const l = ligne(w.id, w.nom, w.metier, parSemaine(ouvriers.filter((o) => o.ouvrierId === w.id)), disponibles(w.absences));
+    const siennes = ouvriers.filter((o) => o.ouvrierId === w.id);
+    const l = ligne(w.id, w.nom, w.metier, parSemaine(siennes), disponibles(w.actif, w.absences, siennes));
     return utile(w.actif, l) ? [{ ...l, metierId: w.metierId }] : [];
   });
   const lignesMachines = activite.machines.flatMap((m) => {
-    const l = ligne(m.id, m.nom, "Machine", parSemaine(machines.filter((o) => o.machineId === m.id)), disponibles(m.absences));
+    const siennes = machines.filter((o) => o.machineId === m.id);
+    const l = ligne(m.id, m.nom, "Machine", parSemaine(siennes), disponibles(m.actif, m.absences, siennes));
     return utile(m.actif, l) ? [l] : [];
   });
 
@@ -234,4 +246,23 @@ export function quiFaitQuoi(activite: Activite, { jours, projetId }: { jours: Jo
       : []),
   ];
   return { jours: jours.map((date) => ({ date, ferme: fermes.get(date) ?? null })), lignes };
+}
+
+/** The workshop on one day, and the hours lost since the first of its month. */
+export function resumeDuJour(activite: Activite, jour: Jour) {
+  const ouvert = calendrierDe(activite).estOuvre(jour);
+  const lignes = quiFaitQuoi(activite, { jours: [jour] }).lignes.filter((l) => l.id !== 0);
+  const actifs = new Set(activite.ouvriers.filter((w) => w.actif).map((w) => w.id));
+  const auTravail = lignes.filter((l) => l.jours[0]!.travaux.length).length;
+  const absents = lignes.filter((l) => actifs.has(l.id) && !l.jours[0]!.travaux.length && l.jours[0]!.absence).length;
+  const libres = lignes.filter((l) => actifs.has(l.id) && !l.jours[0]!.travaux.length && !l.jours[0]!.absence).length;
+  const mois = jour.slice(0, 7);
+  const perdues = activite.operations.flatMap((o) => o.saisies).filter((s) => s.jour.startsWith(mois) && s.jour <= jour).reduce((t, s) => t + s.heuresPerdues, 0);
+  return { ouvert, auTravail, absents: ouvert ? absents : 0, sansOperation: ouvert ? libres : 0, perdues: arrondir(perdues) };
+}
+
+/** "001" for "P-2027-001", unless two projects would then look the same. */
+export function etiquettesProjets(numeros: string[]): string[] {
+  const court = (numero: string) => numero.split("-").at(-1)!;
+  return numeros.map((n) => (numeros.filter((x) => court(x) === court(n)).length > 1 ? n : court(n)));
 }

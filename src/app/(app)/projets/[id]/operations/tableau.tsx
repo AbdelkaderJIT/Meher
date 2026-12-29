@@ -1,10 +1,13 @@
 "use client";
 import { Fragment, useOptimistic, useState, useTransition } from "react";
+import { appeler } from "@/components/appeler";
 import { BoutonAction, Formulaire, Message } from "@/components/formulaire";
 import { PoigneeGlisser } from "@/components/poignee-glisser";
-import { carte, champ, etiquette } from "@/components/styles";
+import { Pastille } from "@/components/pastille";
+import { bouton, cadre, carte, champ, colonne, etiquette } from "@/components/styles";
+import { regrouper } from "@/lib/gantt";
 import { formatNombre } from "@/lib/formats";
-import { STATUTS_OPERATION } from "@/lib/libelles";
+import { STATUTS_OPERATION, texteBloquees, texteNonAffectees, texteTerminees } from "@/lib/libelles";
 import type { StatutOperation } from "@/lib/planning/types";
 import type { Resultat } from "@/lib/resultat";
 import { affecterMachine, affecterOuvriers, bloquerOperation, deplacerOperation, enregistrerOperation, placerOperation, supprimerOperation } from "../../actions";
@@ -48,10 +51,13 @@ interface Props {
   metiers: Choix[];
   machines: Choix[];
   ouvriers: Choix[];
+  /** A delivered or archived project: nothing can be changed. */
+  lectureSeule: boolean;
 }
 
-const petit = "rounded-md border border-slate-400 bg-white px-2 py-1 text-sm hover:bg-slate-100 disabled:opacity-40";
-const caseCellule = "px-1.5 py-1.5 xl:px-2 align-top";
+const petit = "min-h-9 rounded-md border border-bord bg-white px-1 text-xs font-semibold hover:bg-slate-100 disabled:opacity-40";
+const caseCellule = "border-b border-trait-leger px-1 py-2 align-top xl:px-3";
+const TEINTES = { A_FAIRE: "gris", EN_COURS: "bleu", TERMINEE: "vert", BLOQUEE: "rouge" } as const;
 
 /** Workers and machine of a row, saved as soon as they are picked. */
 function Affectation({ o, ouvriers, machines }: { o: LigneOperation; ouvriers: Choix[]; machines: Choix[] }) {
@@ -65,7 +71,7 @@ function Affectation({ o, ouvriers, machines }: { o: LigneOperation; ouvriers: C
     setEtat({});
     demarrer(async () => {
       montrer();
-      setEtat(await action());
+      setEtat(await appeler(action));
     });
   };
   return (
@@ -94,12 +100,12 @@ function Affectation({ o, ouvriers, machines }: { o: LigneOperation; ouvriers: C
               ))}
           </fieldset>
         </details>
-        {o.nonAffectee && <span className="mt-0.5 block text-xs font-medium text-amber-800">⚠ Non affectée</span>}
+        {o.nonAffectee && <span className="mt-0.5 block font-bold text-rouge">⚠ Non affectée</span>}
       </td>
       <td className={caseCellule}>
         <select
           aria-label={`Machine de l’opération ${o.numero}`}
-          className="w-28 rounded-md border border-slate-300 bg-white px-1 py-1 xl:w-40"
+          className="min-h-9 w-28 rounded-md border border-bord bg-white px-0.5 xl:w-40"
           value={machineId ?? ""}
           disabled={enCours}
           onChange={(e) => {
@@ -117,12 +123,29 @@ function Affectation({ o, ouvriers, machines }: { o: LigneOperation; ouvriers: C
   );
 }
 
-export function Tableau({ projetId, operations, metiers, machines, ouvriers }: Props) {
+export function Tableau({ projetId, operations, metiers, machines, ouvriers, lectureSeule }: Props) {
   const [modifiee, setModifiee] = useState<number | null>(null);
   const [ouverte, setOuverte] = useState<number | null>(null);
   const prochain = Math.max(0, ...operations.map((o) => o.numero)) + 10;
   const derniere = operations.at(-1);
   const dernierAjout = Math.max(0, ...operations.map((o) => o.id));
+  const colonnes = ["N°", "Opération", "Ouvriers", "Machine", "Prévu", "Réel", "Début – fin", "Statut", ...(lectureSeule ? [] : ["Actions"])];
+  // Only neighbours are grouped: the list order is the order of work, and a part can come back.
+  const groupes = regrouper(operations, (o) => o.ensemble, { consecutifs: true });
+  // Kept by operation, not by group, so that a moved line stays in sight.
+  const [ouvertes, setOuvertes] = useState<Set<number>>(() => new Set(groupes.find((g) => g.membres.some((o) => o.statut !== "TERMINEE"))?.membres.map((o) => o.id)));
+  const [dernierAvant] = useState(() => Math.max(0, ...operations.map((o) => o.id)));
+  const estOuvert = (membres: LigneOperation[]) => membres.some((o) => ouvertes.has(o.id) || o.id > dernierAvant);
+  const tous = groupes.every((g) => estOuvert(g.membres));
+  const basculer = (membres: LigneOperation[]) => {
+    const suite = new Set(ouvertes);
+    const fermer = estOuvert(membres);
+    for (const o of membres) {
+      if (fermer) suite.delete(o.id);
+      else suite.add(o.id);
+    }
+    setOuvertes(suite);
+  };
 
   const suppression = (o: LigneOperation) => {
     const suivantes = operations.filter((x) => x.apres.includes(o.numero)).map((x) => x.numero);
@@ -174,74 +197,105 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
       <datalist id="pieces">{[...new Set(operations.map((o) => o.piece))].map((p) => <option key={p} value={p} />)}</datalist>
 
       {operations.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-200">
-              <tr>
-                {["N°", "Opération", "Heures", "Ouvriers", "Machine", "Statut", "Début – fin", "Actions"].map((t) => <th key={t} scope="col" className="px-1.5 py-2 font-semibold xl:px-2">{t}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {operations.map((o, i) => {
-                const avant = operations[i - 1];
-                return (
-                  <Fragment key={o.id}>
-                    {(avant?.ensemble !== o.ensemble || avant.piece !== o.piece) && (
-                      <tr className="border-t border-slate-300 bg-slate-100">
-                        <th colSpan={8} scope="colgroup" className="px-1.5 py-1.5 font-semibold xl:px-2">{o.ensemble} — {o.piece}</th>
+        <>
+          <button type="button" className={`${bouton} mb-3`} onClick={() => setOuvertes(new Set(tous ? [] : operations.map((o) => o.id)))}>
+            {tous ? "Tout fermer" : "Tout ouvrir"}
+          </button>
+          <div className={cadre}>
+            <table className="w-full border-separate border-spacing-0 text-left text-xs xl:text-sm">
+              <thead>
+                <tr>
+                  {colonnes.map((t) => <th key={t} scope="col" className={`${colonne} px-1 text-xs xl:px-3 ${t === "Réel" ? "hidden xl:table-cell" : ""}`}>{t}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {groupes.map((g) => {
+                  const ouvert = estOuvert(g.membres);
+                  return (
+                    <Fragment key={g.cle}>
+                      <tr>
+                        <th colSpan={colonnes.length} scope="colgroup" className="border-b border-trait bg-slate-100 px-2 xl:px-3">
+                          <button type="button" className="flex min-h-13 w-full items-center gap-3 text-left" aria-expanded={ouvert} onClick={() => basculer(g.membres)}>
+                            <span aria-hidden="true" className={`text-bleu ${ouvert ? "rotate-90" : ""}`}>❯</span>
+                            <span className="text-lg font-bold">{g.nom}</span>
+                            <span className="font-medium text-doux">: {texteTerminees(g.membres.filter((o) => o.statut === "TERMINEE").length, g.membres.length)}</span>
+                            {/* What needs the manager stays in sight when the part is closed. */}
+                            {g.membres.some((o) => o.statut === "BLOQUEE") && <span className="text-sm font-bold text-rouge">■ {texteBloquees(g.membres.filter((o) => o.statut === "BLOQUEE").length)}</span>}
+                            {g.membres.some((o) => o.nonAffectee) && <span className="text-sm font-bold text-rouge">⚠ {texteNonAffectees(g.membres.filter((o) => o.nonAffectee).length)}</span>}
+                          </button>
+                        </th>
                       </tr>
-                    )}
+                      {ouvert && g.membres.map((o) => {
+                        const i = operations.indexOf(o);
+                        return (
+                          <Fragment key={o.id}>
                     {modifiee === o.id ? (
-                      <tr className="border-t border-slate-200 bg-amber-50">
-                        <td colSpan={8} className="p-3">
+                      <tr className="bg-jour">
+                        <td colSpan={colonnes.length} className="p-3">
                           <Formulaire titre={`Modifier l’opération ${o.numero}`} action={enregistrerOperation.bind(null, projetId, o.id)} annuler={() => setModifiee(null)} apresSucces={() => setModifiee(null)}>
                             {champsOperation(o)}
                           </Formulaire>
                         </td>
                       </tr>
                     ) : (
-                      <tr data-numero={o.numero} data-operation={o.id} className="border-t border-slate-200">
+                      <tr data-numero={o.numero} data-operation={o.id}>
                         <td className={`${caseCellule} whitespace-nowrap tabular-nums`}>
-                          <PoigneeGlisser id={o.id} numero={o.numero} placer={placerOperation} />
+                          {!lectureSeule && <PoigneeGlisser id={o.id} numero={o.numero} placer={placerOperation} />}
                           {o.numero}
                         </td>
                         <td className={caseCellule}>
-                          <button type="button" className="text-left underline underline-offset-4" aria-expanded={ouverte === o.id} onClick={() => setOuverte(ouverte === o.id ? null : o.id)}>
+                          <button type="button" className="text-left font-bold underline underline-offset-4" aria-expanded={ouverte === o.id} onClick={() => setOuverte(ouverte === o.id ? null : o.id)}>
                             {o.nom}
                           </button>
-                          <span className="block text-xs text-slate-600">
-                            {metiers.find((m) => m.id === o.metierId)?.nom}
-                            {o.apres.length > 0 && ` · après ${o.apres.join(", ")}`}
+                          <span className="block text-xs text-doux">
+                            {[o.piece, metiers.find((m) => m.id === o.metierId)?.nom, o.apres.length > 0 && `après ${o.apres.join(", ")}`].filter(Boolean).join(" · ")}
                           </span>
+                          {o.perdues !== "0" && <span className="block text-xs font-bold text-rouge">{o.perdues} h perdues</span>}
                         </td>
-                        <td className={`${caseCellule} tabular-nums`}>{formatNombre(o.heuresPrevues)}</td>
-                        <Affectation o={o} ouvriers={ouvriers} machines={machines} />
-                        <td className={`${caseCellule} whitespace-nowrap`}>
-                          {o.statut === "BLOQUEE" && "⛔ "}
-                          {STATUTS_OPERATION[o.statut]}
+                        {lectureSeule ? (
+                          <>
+                            <td className={caseCellule}>{o.ouvriers.map((id) => ouvriers.find((w) => w.id === id)?.nom).join(", ") || "—"}</td>
+                            <td className={caseCellule}>{machines.find((m) => m.id === o.machineId)?.nom ?? "—"}</td>
+                          </>
+                        ) : (
+                          <Affectation o={o} ouvriers={ouvriers} machines={machines} />
+                        )}
+                        <td className={`${caseCellule} whitespace-nowrap tabular-nums`}>
+                          {formatNombre(o.heuresPrevues)} h
+                          {/* No room for a column of its own on a tablet. */}
+                          {o.reelles !== "0" && <span className="block text-xs text-doux xl:hidden">réel {o.reelles} h</span>}
                         </td>
-                        <td className={`${caseCellule} tabular-nums`}>
+                        <td className={`${caseCellule} hidden whitespace-nowrap tabular-nums xl:table-cell`}>{o.reelles === "0" ? "" : `${o.reelles} h`}</td>
+                        <td className={`${caseCellule} font-semibold tabular-nums`}>
                           {o.debut}
                           <span className="block">{o.fin}</span>
                         </td>
-                        <td className="px-1.5 py-1 align-top xl:px-2">
-                          <div className="grid w-40 grid-cols-2 gap-1">
-                            <BoutonAction className={petit} libelle={`Monter l’opération ${o.numero}`} disabled={i === 0} action={deplacerOperation.bind(null, o.id, "haut")}>↑</BoutonAction>
-                            <BoutonAction className={petit} libelle={`Descendre l’opération ${o.numero}`} disabled={i === operations.length - 1} action={deplacerOperation.bind(null, o.id, "bas")}>↓</BoutonAction>
-                            <button type="button" className={petit} aria-label={`Modifier l’opération ${o.numero}`} onClick={() => setModifiee(o.id)}>Modifier</button>
-                            <BoutonAction className={petit} libelle={`Supprimer l’opération ${o.numero}`} confirmation={suppression(o)} action={supprimerOperation.bind(null, o.id)}>Supprimer</BoutonAction>
-                            {o.statut !== "TERMINEE" && (
-                              <BoutonAction className={`${petit} col-span-2`} libelle={`${o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"} l’opération ${o.numero}`} action={bloquerOperation.bind(null, o.id, o.statut !== "BLOQUEE")}>
-                                {o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"}
-                              </BoutonAction>
-                            )}
-                          </div>
+                        <td className={`${caseCellule} whitespace-nowrap [&>span]:px-1.5 xl:[&>span]:px-3`}>
+                          <Pastille teinte={TEINTES[o.statut]}>
+                            {o.statut === "BLOQUEE" && "⛔ "}
+                            {STATUTS_OPERATION[o.statut]}
+                          </Pastille>
                         </td>
+                        {!lectureSeule && (
+                          <td className={caseCellule}>
+                            <div className="grid w-24 gap-1 xl:w-44 xl:grid-cols-2">
+                              <BoutonAction className={petit} libelle={`Monter l’opération ${o.numero}`} disabled={i === 0} action={deplacerOperation.bind(null, o.id, "haut")}>↑</BoutonAction>
+                              <BoutonAction className={petit} libelle={`Descendre l’opération ${o.numero}`} disabled={i === operations.length - 1} action={deplacerOperation.bind(null, o.id, "bas")}>↓</BoutonAction>
+                              <button type="button" className={petit} aria-label={`Modifier l’opération ${o.numero}`} onClick={() => setModifiee(o.id)}>Modifier</button>
+                              <BoutonAction className={petit} libelle={`Supprimer l’opération ${o.numero}`} confirmation={suppression(o)} action={supprimerOperation.bind(null, o.id)}>Supprimer</BoutonAction>
+                              {o.statut !== "TERMINEE" && (
+                                <BoutonAction className={`${petit} xl:col-span-2`} libelle={`${o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"} l’opération ${o.numero}`} action={bloquerOperation.bind(null, o.id, o.statut !== "BLOQUEE")}>
+                                  {o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"}
+                                </BoutonAction>
+                              )}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     )}
                     {ouverte === o.id && (
-                      <tr className="bg-sky-50">
-                        <td colSpan={8} className="px-3 py-2">
+                      <tr className="bg-bleu-pale">
+                        <td colSpan={colonnes.length} className="border-b border-trait px-4 py-3">
                           <p className="font-medium">Pourquoi à ce moment : {o.raisons.length ? o.raisons.join(" · ") : "—"}</p>
                           <p className="text-slate-700">
                             Marge : {o.marge} · Heures réelles : {o.reelles} h · Temps perdu : {o.perdues} h
@@ -252,20 +306,26 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
                         </td>
                       </tr>
                     )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                          </Fragment>
+                        );
+                      })}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
-      <div className={`${carte} mt-3`}>
-        <p className="mb-2 font-medium">Ajouter une opération</p>
-        <Formulaire key={dernierAjout} titre="Ajouter une opération" envoyer="Ajouter" action={enregistrerOperation.bind(null, projetId, null)}>
-          {champsOperation({ numero: prochain, ensemble: derniere?.ensemble, piece: derniere?.piece, metierId: derniere?.metierId })}
-        </Formulaire>
-      </div>
+      {!lectureSeule && (
+        <div className={`${carte} mt-4`}>
+          <p className="mb-3 text-lg font-bold">Ajouter une opération</p>
+          <Formulaire key={dernierAjout} titre="Ajouter une opération" envoyer="Ajouter" action={enregistrerOperation.bind(null, projetId, null)}>
+            {champsOperation({ numero: prochain, ensemble: derniere?.ensemble, piece: derniere?.piece, metierId: derniere?.metierId })}
+          </Formulaire>
+        </div>
+      )}
     </>
   );
 }

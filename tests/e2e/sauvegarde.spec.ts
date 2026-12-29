@@ -31,7 +31,7 @@ test("télécharger la sauvegarde, puis la restaurer", async ({ page }, info) =>
   await page.getByLabel("Adresse e-mail").fill(COMPTE_TEST.email);
   await page.getByLabel("Mot de passe").fill(COMPTE_TEST.motDePasse);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /en cours$/ })).toBeVisible();
 
   await page.goto("/parametres");
   await page.getByRole("link", { name: "Sauvegarde", exact: true }).click();

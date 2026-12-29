@@ -20,7 +20,9 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - Next.js documentation of the installed version: `node_modules/next/dist/docs/`. Read it before using an API you are not sure of.
 - Versions held back on purpose: Prisma 7 (8 has no matching stable `@prisma/client` and a new query API), TypeScript 6 and ESLint 9 (lint plugins do not support newer ones yet).
 - **Login:** every page and server action starts with `await exigerUtilisateur()`, every API route with `await refuserSiAnonyme()`. `src/proxy.ts` is only a first barrier. `tests/unit/acces.test.ts` checks this.
-- Validate all input on the server (Zod). Save related changes in one transaction.
+- Validate all input on the server (Zod). Save related changes in one transaction. A typed date must be between 2000 and 2049 (`estJourSaisi`). A field that may stay empty uses `facultatif` (a Zod union would replace our message by an English one).
+- On the screen, call server actions through `appeler` (`src/components/appeler.ts`): a failure shows a message and keeps what was typed.
+- A browser that has logged in keeps a mark signed with the password hash (cookie `appareil`): it has its own limit and is not stopped by the site-wide one.
 - **Days** are `"YYYY-MM-DD"` text in the code and `@db.Date` in the database, converted only by `src/lib/dates.ts`. "Today" is the day in Africa/Tunis.
 - No secret in Git. Confirm before any deletion. Archive projects; a project can be deleted only when **no work was recorded** on it (no hours, no operation started, finished or re-estimated; decided by the user 29/12/2026). Deactivate workers, machines and models that are used.
 - Status is never shown by color alone. Helpful empty states and clear French messages. Usable on a tablet.
@@ -39,6 +41,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - Lancer, priority and pause go through `apercu` (effect on the end dates) and are confirmed.
 - Gantt grid: `src/lib/gantt.ts`. Drag to reorder uses pointer events (`PoigneeGlisser`): HTML drag and drop does not work by touch.
 - Only unplanned or delivered projects can be archived. Delivery needs every operation finished.
+- Delivered and archived projects: operations, assignments and priority are refused (`verrouille`). The project sheet stays editable.
 - Operations are started and finished in "Suivi du jour" only.
 - The example project has fixed dates and five validated days (04–08/01/2027): while it is loaded, **all** projects are planned from 11/01/2027.
 
@@ -47,6 +50,8 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - One save for "Valider la journée" and for correcting a validated day: it replaces the day's `Saisie` lines and recalculates status, real dates and remaining hours of the operations concerned. A validated day is read from `Saisie`, not from the planning.
 - Only the first day not validated can be validated, never a future one. Delivered and archived projects are never changed.
 - Proposed hours are the planned ones, capped at the work left. An operation nobody is assigned to proposes **0 h** until a worker is picked; worked hours without a worker are refused when the métier needs one.
+- A line with a remark and no hours is kept; it is not work (no load, no start, does not block a deletion).
+- `Saisie.machineId` is the machine when the day was first recorded: changing the operation later does not move past hours.
 - Lost hours need a cause, do not start an operation and do not reduce its remaining work. Hours used up without "Terminée" require the remaining hours.
 - A day validated while only the example project is launched is marked `exemple`.
 - `DATE_SIMULEE` in `.env` (YYYY-MM-DD) replaces today, **only** to try the example or in tests; a banner shows it. Browser tests use 2027-01-13.
@@ -55,6 +60,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - `src/lib/charge.ts` (pure): `tableauCharge` and `quiFaitQuoi`; recorded hours (lost included) on validated days, planned after. `gestion/charge.ts` (`lireAtelier`) reads it all with one planning calculation. **The Excel export (phase 7) must use these**, so the numbers match the screens.
 - Weeks are keyed by their Monday. Available hours = working days minus closed days and leave; the absence rate is already in the planned hours.
 - A team keeps each worker busy for the whole duration; a machine is counted once. Métier totals use the main métier; work nobody is assigned to is shown apart.
+- A deactivated worker or machine gives available hours only in weeks with recorded work; still assigned to unfinished work, it raises an alert.
 - "All projects" leaves out estimations of Planifié projects; a selected project shows them, labelled. Archived projects keep their past hours.
 - `src/lib/alertes.ts` (pure): launched projects only, never blocking. They never warn about the past. "Surcharge" compares each worker's remaining work for projects due by a date (planned work on unvalidated past days counted as done) with the hours from today to that date. "Équipe" uses `pretDepuis` from the engine (ready day, not moved by validated days).
 
@@ -69,6 +75,14 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - `gestion/sauvegarde.ts`: gzip JSON written by PostgreSQL, **without** account, sessions and failed logins. Restore checks version (format and last migration), tables and columns, then replaces everything in one transaction and resets the id sequences. A new table goes in `TABLES` (parents first); a test fails otherwise. A new migration makes older backups refused.
 - Screen: `parametres/sauvegarde`. Upload limit 8 MB (`next.config.ts`, under the 10 MB of the proxy).
 - `render.yaml` (free plan, Frankfurt) applies migrations in the build command. Guides: `docs/deployment.md`, `docs/guide-utilisateur.md`. Online account: `npm run compte:creer:enligne` with a temporary `.env.enligne`.
+
+## Design (decided 29/12/2026)
+- The user's mockup: a Design canvas, "https://claude.ai/artifact/MoKDfy4tqPxL1oiqDerUWR". Theme tokens in `src/app/globals.css`, shared classes in `src/components/styles.ts` (one class per property: adding a second one to a finished string does not override it).
+- Where the mockup and the specification use different labels ("Accueil", "À surveiller"), the mockup wins.
+- Menu: Accueil, Projets, Charge, Suivi du jour, Paramètres. Dates read as "26 février" with the full date for screen readers (`components/date-lisible.tsx`).
+- Gantt and Opérations group by ensemble (Opérations: **consecutive** rows only, the order is never changed). Suivi shows one block per worker; closed lines are still submitted.
+- Kept although the mockup does not show them: filters, exports, settings sub-menu, "Métier" and "Total" in the load table, every action button.
+- Usable from 820px: the page never scrolls sideways; wide grids scroll inside their own box.
 
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.

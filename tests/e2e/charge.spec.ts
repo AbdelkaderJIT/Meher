@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("Adresse e-mail").fill(COMPTE_TEST.email);
   await page.getByLabel("Mot de passe").fill(COMPTE_TEST.motDePasse);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /en cours$/ })).toBeVisible();
 });
 
 const debordement = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -39,9 +39,11 @@ test("tableau de bord : projets, travail du jour, aucune alerte", async ({ page 
   await expect(projet).toContainText("18/02/2027");
   await expect(projet).toContainText("26/02/2027");
   await expect(projet).toContainText("6 jours d’avance");
-  await expect(page.getByRole("heading", { name: "Alertes (0)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "À surveiller (0)" })).toBeVisible();
   await expect(page.getByText("2 jours passés ne sont pas validés")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Travail du jour" }).getByRole("listitem").first()).toContainText("P-2027-001");
+  const aujourdhui = page.getByRole("region", { name: "Aujourd’hui" });
+  await aujourdhui.getByText("Détail par ouvrier").click();
+  await expect(aujourdhui.getByRole("listitem").first()).toContainText("P-2027-001");
   for (const width of [820, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await debordement(page), `page at ${width}px`).toBeLessThanOrEqual(0);
@@ -100,16 +102,15 @@ test("qui fait quoi : jour, semaine, mois", async ({ page }, info) => {
   await expect(rang(page, "Qui fait quoi", "Soudeur 1")).toContainText("Absent : Congé");
   await page.screenshot({ path: info.outputPath("semaine.png"), fullPage: true });
 
-  await page.getByLabel("Période").selectOption("jour");
-  await page.getByRole("button", { name: "Afficher" }).click();
+  const periode = (nom: string) => page.getByRole("navigation", { name: "Période" }).getByRole("link", { name: nom, exact: true }).click();
+  await periode("Jour");
   await expect(jours).toHaveCount(2);
   await expect(jours.nth(1)).toContainText("mercredi 13/01");
   await page.getByRole("link", { name: "Suivant →" }).click();
   await expect(jours.nth(1)).toContainText("jeudi 14/01");
   await expect(page.getByLabel("Date", { exact: true })).toHaveValue("2027-01-14");
 
-  await page.getByLabel("Période").selectOption("mois");
-  await page.getByRole("button", { name: "Afficher" }).click();
+  await periode("Mois");
   await expect(jours).toHaveCount(22); // the worker and the 21 weekdays of January 2027
   await expect(rang(page, "Qui fait quoi", "Soudeur 1")).toContainText("P-2027-001");
   for (const width of [820, 1024, 1280]) {

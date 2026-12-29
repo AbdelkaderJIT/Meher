@@ -5,7 +5,7 @@ import { formatNombre } from "@/lib/formats";
 import { creerCalendrier } from "@/lib/planning/calendrier";
 import type { DonneesPlanning, OperationPlanifiee, Planning } from "@/lib/planning/types";
 
-export type TypeAlerte = "RETARD" | "SURCHARGE" | "INDISPONIBLE" | "METIER" | "SANS_OUVRIER" | "EQUIPE";
+export type TypeAlerte = "RETARD" | "SURCHARGE" | "INACTIF" | "INDISPONIBLE" | "METIER" | "SANS_OUVRIER" | "EQUIPE";
 
 export interface Alerte {
   type: TypeAlerte;
@@ -19,13 +19,15 @@ export interface EntreeAlertes {
   /** Main and secondary métiers of each worker. */
   metiersOuvriers: Map<number, number[]>;
   metiersOperations: Map<number, number>;
+  /** Deactivated, but the planning keeps them where they are assigned. */
+  inactifs: { ouvriers: Set<number>; machines: Set<number> };
 }
 
-const ORDRE: TypeAlerte[] = ["RETARD", "SURCHARGE", "INDISPONIBLE", "METIER", "SANS_OUVRIER", "EQUIPE"];
+const ORDRE: TypeAlerte[] = ["RETARD", "SURCHARGE", "INACTIF", "INDISPONIBLE", "METIER", "SANS_OUVRIER", "EQUIPE"];
 const liste = (numeros: number[]) => `${numeros.length > 1 ? "opérations" : "opération"} ${numeros.join(", ")}`;
 const jours = (n: number) => `${n} jour${n > 1 ? "s" : ""} ouvré${n > 1 ? "s" : ""}`;
 
-export function alertes({ donnees, planning, metiersOuvriers, metiersOperations }: EntreeAlertes): Alerte[] {
+export function alertes({ donnees, planning, metiersOuvriers, metiersOperations, inactifs }: EntreeAlertes): Alerte[] {
   const calendrier = creerCalendrier(donnees);
   const ouvriers = new Map(donnees.ouvriers.map((o) => [o.id, o]));
   const lances = donnees.projets.filter((p) => p.statut === "EN_COURS" || p.statut === "EN_PAUSE");
@@ -38,6 +40,7 @@ export function alertes({ donnees, planning, metiersOuvriers, metiersOperations 
     return tous;
   };
   const nomDe = (id: number) => ouvriers.get(id)!.nom;
+  const machines = new Map(donnees.machines.map((m) => [m.id, m.nom]));
 
   const { aujourdhui } = donnees;
   // Unvalidated past days are assumed to have gone as planned: nothing to warn about there.
@@ -67,13 +70,19 @@ export function alertes({ donnees, planning, metiersOuvriers, metiersOperations 
       trouvees.push({ type: "RETARD", lien, message: `${projet.numero} : livraison promise le ${formatJour(promise)} dépassée, date de fin à confirmer.` });
     }
 
-    const parOuvrier = (type: "INDISPONIBLE" | "METIER", concerne: (o: (typeof restantes)[number], id: number) => boolean, texte: string) => {
+    const parOuvrier = (type: "INACTIF" | "INDISPONIBLE" | "METIER", concerne: (o: (typeof restantes)[number], id: number) => boolean, texte: string) => {
       const numeros = new Map<number, number[]>();
       for (const o of restantes) {
         for (const { id } of o.ouvriers) if (concerne(o, id)) numeros.set(id, [...(numeros.get(id) ?? []), o.numero]);
       }
       for (const [id, siens] of numeros) trouvees.push({ type, lien, message: `${projet.numero} : ${nomDe(id)} ${texte} (${liste(siens)}).` });
     };
+    parOuvrier("INACTIF", (_, id) => inactifs.ouvriers.has(id), "est désactivé mais reste affecté");
+    for (const machineId of inactifs.machines) {
+      const numeros = restantes.filter((o) => o.machine?.id === machineId).map((o) => o.numero);
+      // The gender of a machine name is unknown, hence this wording.
+      if (numeros.length) trouvees.push({ type: "INACTIF", lien, message: `${projet.numero} : machine désactivée (${machines.get(machineId)}), encore prévue (${liste(numeros)}).` });
+    }
     parOuvrier("INDISPONIBLE", (o, id) => gene(planifiees.get(o.id)!, id), "est indisponible sur des dates prévues");
     parOuvrier("METIER", (o, id) => o.necessiteOuvrier && !metiersOuvriers.get(id)!.includes(metiersOperations.get(o.id)!), "n’a pas le métier demandé");
 

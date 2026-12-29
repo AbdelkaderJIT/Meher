@@ -1,7 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
+import { appeler } from "@/components/appeler";
 import { BoutonAction, Message } from "@/components/formulaire";
-import { bouton, boutonPrincipal, carte, champ, etiquette } from "@/components/styles";
+import { bouton, boutonPrincipal, carte, champ, colonne, etiquette } from "@/components/styles";
 import { formatJour } from "@/lib/dates";
 import type { Changement, LigneApercu } from "@/lib/gestion/projets";
 import { PRIORITES, texteRetard } from "@/lib/libelles";
@@ -31,11 +32,15 @@ export function Changements({ id, numero, statut, priorite, archive, supprimable
 
   const montrer = (changement: Changement) => {
     setEtat({});
-    demarrer(async () => setApercu({ changement, lignes: await apercuChangement(id, changement) }));
+    demarrer(async () => {
+      const lignes = await appeler(() => apercuChangement(id, changement));
+      if (Array.isArray(lignes)) setApercu({ changement, lignes });
+      else setEtat(lignes);
+    });
   };
   const confirmer = (changement: Changement) =>
     demarrer(async () => {
-      setEtat(await appliquerChangement(id, changement));
+      setEtat(await appeler(() => appliquerChangement(id, changement)));
       setApercu(null);
     });
 
@@ -45,7 +50,7 @@ export function Changements({ id, numero, statut, priorite, archive, supprimable
         <label className={`${etiquette} w-40`}>
           Priorité
           {/* Shows the saved priority again after "Annuler". */}
-          <select className={champ} value={apercu?.changement.type === "priorite" ? apercu.changement.priorite : priorite} disabled={enCours} onChange={(e) => montrer({ type: "priorite", priorite: e.target.value as Priorite })}>
+          <select className={champ} value={apercu?.changement.type === "priorite" ? apercu.changement.priorite : priorite} disabled={enCours || archive || statut === "LIVRE"} onChange={(e) => montrer({ type: "priorite", priorite: e.target.value as Priorite })}>
             {Object.entries(PRIORITES).map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}
           </select>
         </label>
@@ -70,24 +75,24 @@ export function Changements({ id, numero, statut, priorite, archive, supprimable
       </div>
 
       {apercu && (
-        <section aria-label="Effet du changement" className="mt-4 border-t border-slate-300 pt-3">
-          <h3 className="font-semibold">Effet sur les dates de fin</h3>
+        <section aria-label="Effet du changement" className="mt-4 border-t border-trait pt-4">
+          <h3 className="text-lg font-bold">Effet sur les dates de fin</h3>
           <table className="mt-2 text-left text-sm">
             <thead>
-              <tr>{["Projet", "Fin actuelle", "Nouvelle fin", "Différence (jours ouvrés)"].map((t) => <th key={t} scope="col" className="py-1 pr-6 font-semibold">{t}</th>)}</tr>
+              <tr>{["Projet", "Fin actuelle", "Nouvelle fin", "Différence (jours ouvrés)"].map((t) => <th key={t} scope="col" className={`${colonne} py-2 pr-6 pl-0`}>{t}</th>)}</tr>
             </thead>
             <tbody>
               {apercu.lignes.map((l) => (
-                <tr key={l.projetId} className="border-t border-slate-200">
-                  <th scope="row" className="py-1 pr-6 font-medium">{l.numero}</th>
-                  <td className="py-1 pr-6 tabular-nums">{date(l.avant)}</td>
-                  <td className="py-1 pr-6 tabular-nums">{date(l.apres)}</td>
-                  <td className="py-1 pr-6">{difference(l.ecart)}</td>
+                <tr key={l.projetId} className="border-t border-trait-leger">
+                  <th scope="row" className="py-2 pr-6 font-bold">{l.numero}</th>
+                  <td className="py-2 pr-6 tabular-nums">{date(l.avant)}</td>
+                  <td className="py-2 pr-6 tabular-nums">{date(l.apres)}</td>
+                  <td className="py-2 pr-6">{difference(l.ecart)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-4 flex gap-3">
             <button type="button" className={boutonPrincipal} disabled={enCours} onClick={() => confirmer(apercu.changement)}>Confirmer</button>
             <button type="button" className={bouton} disabled={enCours} onClick={() => setApercu(null)}>Annuler</button>
           </div>

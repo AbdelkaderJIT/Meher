@@ -31,7 +31,7 @@ export default async function PageOuvriers() {
         </select>
       </label>
       <fieldset className="w-full">
-        <legend className="text-sm font-medium">Autres métiers (facultatif)</legend>
+        <legend className="text-sm font-semibold">Autres métiers (facultatif)</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {metiers.filter((m) => m.actif || autres.includes(m.id)).map((m) => (
             <label key={m.id} className="flex items-center gap-2 py-1 text-sm">

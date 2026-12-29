@@ -30,7 +30,7 @@ export default async function PageModeles() {
             <>
               <p>{resumeOperations(m.operations)}</p>
               <p className="mt-2 flex flex-wrap items-center gap-3">
-                <Link href={`/parametres/modeles/${m.id}`} aria-label={m.nom} className="font-semibold text-marine-900 underline underline-offset-4">Ouvrir</Link>
+                <Link href={`/parametres/modeles/${m.id}`} aria-label={m.nom} className="font-bold underline underline-offset-4">Ouvrir</Link>
                 <BoutonAction action={dupliquerModele.bind(null, m.id)}>Dupliquer</BoutonAction>
               </p>
             </>

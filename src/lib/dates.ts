@@ -27,6 +27,14 @@ export function estJour(texte: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === texte;
 }
 
+/**
+ * A day the user may type or ask for. A mistyped year (0027, 9999) would make the
+ * planning walk for centuries. Not for calculated days: they may go further.
+ */
+export function estJourSaisi(texte: string): boolean {
+  return estJour(texte) && texte >= "2000-01-01" && texte <= "2049-12-31";
+}
+
 /** For Prisma @db.Date columns, which use midnight UTC. */
 export function versBase(jour: Jour): Date {
   if (!estJour(jour)) throw new Error(`Invalid day: ${jour}`);
@@ -47,3 +55,14 @@ export function formatJour(jour: Jour): string {
 export function formatJourLong(jour: Jour): string {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(versBase(jour));
 }
+
+const dire = (jour: Jour, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" }).format(versBase(jour)).replace(/^1 /, "1er ");
+
+/** "26 février"; the year only when it is not the year of the reference day. */
+export function formatJourCourt(jour: Jour, reference: Jour): string {
+  return dire(jour, { day: "numeric", month: "long", ...(jour.slice(0, 4) !== reference.slice(0, 4) && { year: "numeric" }) });
+}
+
+/** "11 janv.", for column headings. */
+export const formatJourAbrege = (jour: Jour) => dire(jour, { day: "numeric", month: "short" });

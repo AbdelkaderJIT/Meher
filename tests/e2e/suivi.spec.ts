@@ -17,12 +17,21 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("Adresse e-mail").fill(COMPTE_TEST.email);
   await page.getByLabel("Mot de passe").fill(COMPTE_TEST.motDePasse);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /en cours$/ })).toBeVisible();
 });
 
 const ouvrirJour = async (page: Page, jour?: string) => {
   await page.goto(jour ? `/suivi?jour=${jour}` : "/suivi");
-  await expect(page.getByRole("heading", { level: 1, name: "Suivi du jour" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /\d{4}$/ })).toBeVisible();
+  await toutDetailler(page);
+};
+/** Each worker is shown in one summary until the lines are opened. */
+const toutDetailler = async (page: Page) => {
+  await expect(async () => {
+    const tout = page.getByRole("button", { name: "Tout détailler" });
+    if (await tout.isVisible()) await tout.click();
+    await expect(page.getByRole("button", { name: "Tout replier" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
 };
 const etat = (page: Page, texte: string) => expect(page.getByRole("heading", { level: 2 }).getByText(texte, { exact: true })).toBeVisible();
 const ligne = (page: Page, ouvrier: string, numero: number) => page.locator(`tr[data-ouvrier="${ouvrier}"][data-operation="${numero}"]`);
@@ -32,6 +41,57 @@ const resultatProjet = async (page: Page, nom: string) => {
   await page.getByRole("link", { name: "P-2027-001" }).click();
   return page.locator("dl > div").filter({ has: page.getByText(nom, { exact: true }) }).locator("dd");
 };
+
+test("opération non affectée : les heures perdues se déduisent de celles de l’ouvrier choisi", async ({ page }) => {
+  const base = baseDeTest();
+  const affectations = await base.operationOuvrier.findMany({ where: { operation: { numero: 60 } } });
+  await base.operationOuvrier.deleteMany({ where: { operation: { numero: 60 } } });
+  try {
+    await ouvrirJour(page, "2027-01-11");
+    const qui = champ(page, "Qui a travaillé, P-2027-001, opération 60");
+    const travaillees = champ(page, "Heures travaillées, Sans ouvrier, P-2027-001, opération 60");
+    const perdues = champ(page, "Heures perdues, Sans ouvrier, P-2027-001, opération 60");
+    await qui.selectOption({ label: "Soudeur 1" });
+    const prevues = Number((await travaillees.inputValue()).replace(",", "."));
+    expect(prevues).toBeGreaterThan(0.5);
+    const reste = String(Math.round((prevues - 0.5) * 100) / 100).replace(".", ",");
+    await perdues.fill("0,5");
+    await expect(travaillees).toHaveValue(reste);
+    // The other order: the lost hours first, the worker afterwards.
+    await qui.selectOption("");
+    await expect(travaillees).toHaveValue("0");
+    await qui.selectOption({ label: "Soudeur 1" });
+    await expect(travaillees).toHaveValue(reste);
+  } finally {
+    await base.operationOuvrier.createMany({ data: affectations });
+    await base.$disconnect();
+  }
+});
+
+test("lignes repliées : ce qui a changé se voit, et un refus les rouvre", async ({ page }) => {
+  await ouvrirJour(page, "2027-01-11");
+  const bouton = (nom: string) => page.getByRole("button", { name: nom, exact: true });
+  const perdues = champ(page, "Heures perdues, Chaudronnier 1, P-2027-001, opération 50");
+  await champ(page, "Heures travaillées, Soudeur 1, P-2027-001, opération 60").fill("1");
+  await perdues.fill("1");
+  // "Comme prévu" for one worker leaves what was typed for the others.
+  const reste = champ(page, "Heures restantes, P-2027-001, opération 60");
+  await reste.fill("5");
+  await bouton("Comme prévu, Soudeur 2").click();
+  await expect(reste).toHaveValue("5");
+  await toutDetailler(page);
+  await bouton("Tout replier").click();
+  await expect(perdues).toBeHidden();
+  // Changed lines must not read as "Comme prévu".
+  await expect(bouton("Comme prévu, Soudeur 1")).toHaveAttribute("aria-pressed", "false");
+  await expect(bouton("Problème, Soudeur 1")).toHaveAttribute("aria-pressed", "true");
+  await expect(bouton("Comme prévu, Soudeur 2")).toHaveAttribute("aria-pressed", "true");
+  // Refused (no cause): the faulty line comes back into sight.
+  await bouton("Valider la journée").click();
+  await expect(page.locator("main [role=alert]")).toContainText("choisissez une cause");
+  await expect(perdues).toBeVisible();
+  await expect(perdues).toHaveValue("1");
+});
 
 test("le premier jour à valider s’ouvre, prévu comme au planning ; un clic le valide", async ({ page }, info) => {
   await ouvrirJour(page);
@@ -110,6 +170,7 @@ test("aujourd’hui : nouveau reste, travail non prévu ; demain : lecture seule
 
   await page.getByRole("link", { name: "Jour suivant →" }).click();
   await etat(page, "À venir");
+  await toutDetailler(page);
   await expect(page.getByRole("button", { name: /Valider|Enregistrer/ })).toHaveCount(0);
   await expect(ligne(page, "Soudeur 1", 60)).toBeVisible();
 });
