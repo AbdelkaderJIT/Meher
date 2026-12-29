@@ -65,6 +65,11 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - `tests/fixtures/valeurs-modele-export.json` holds the values stored in `docs/modele-export.xlsx` (ExcelJS cannot open that file).
 - ExcelJS needs `horizontalDpi`/`verticalDpi` in the page setup, or Excel does not fit the pages.
 
+## Backup and deployment (phase 8)
+- `gestion/sauvegarde.ts`: gzip JSON written by PostgreSQL, **without** account, sessions and failed logins. Restore checks version (format and last migration), tables and columns, then replaces everything in one transaction and resets the id sequences. A new table goes in `TABLES` (parents first); a test fails otherwise. A new migration makes older backups refused.
+- Screen: `parametres/sauvegarde`. Upload limit 8 MB (`next.config.ts`, under the 10 MB of the proxy).
+- `render.yaml` (free plan, Frankfurt) applies migrations in the build command. Guides: `docs/deployment.md`, `docs/guide-utilisateur.md`. Online account: `npm run compte:creer:enligne` with a temporary `.env.enligne`.
+
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.
 - Real hours and temps perdu are always sums of `Saisie` lines, never typed twice. `ouvrierId` is empty for operations without a worker.

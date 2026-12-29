@@ -22,7 +22,9 @@ async function principal() {
       await tx.utilisateur.create({ data: donnees });
     }
     await tx.echecConnexion.deleteMany();
-    console.log(existant ? "Compte mis à jour." : "Compte créé.");
+    // The host tells which database was changed: this computer or the online one.
+    const serveur = new URL(process.env.DATABASE_URL!).host;
+    console.log(`${existant ? "Compte mis à jour" : "Compte créé"} dans la base ${serveur}.`);
   });
 }
 

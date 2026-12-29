@@ -2,6 +2,9 @@
 
 Production planning for a boiler workshop. The rules are in `CLAUDE.md`.
 
+- Put it online: `docs/deployment.md`
+- Guide for the user (French): `docs/guide-utilisateur.md`
+
 ## Start on this computer
 
 Needs Node.js 24 and Docker Desktop (running).

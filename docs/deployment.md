@@ -1,0 +1,92 @@
+# Put the app online
+
+Three accounts, all yours: **GitHub** (holds the code), a **PostgreSQL database provider**, and **Render** (runs the app). Allow about 30 minutes.
+
+Prices and limits below were read on 29/12/2026 on the providers' pages. Check them again before you choose.
+
+## 1. Put the code on GitHub
+
+Create an **empty, private** repository on github.com (no README). Then, in the project folder, on the `main` branch:
+
+```
+git remote add origin https://github.com/YOUR-NAME/YOUR-REPOSITORY.git
+git push -u origin main
+```
+
+Keep it private: it contains the specification and the example workshop data.
+
+## 2. Create the database
+
+The app works with any recent PostgreSQL. Example with [Neon](https://neon.com), whose free plan does not expire:
+
+1. Create a project. Choose a region in **Europe (Frankfurt)**, the same as the app.
+2. Click **Connect**, turn **Connection pooling off**, and copy the connection string.
+3. In the string, replace `sslmode=require` with `sslmode=verify-full`.
+
+The string contains the database password. Never put it in a file that goes to GitHub.
+
+Neon free plan: 1 GB of storage (far more than this app needs), sleeps after 5 minutes without use and wakes by itself, and only keeps 6 hours of history. **Your real backup is the button in the app.**
+
+(Do not use Render's own free database: it is deleted after 30 days.)
+
+## 3. Create the web service on Render
+
+1. On [render.com](https://render.com), choose **New → Blueprint** and connect your GitHub repository. Render reads `render.yaml`.
+2. It asks for `DATABASE_URL`: paste the string of step 2.
+3. Confirm. The first build takes a few minutes. It also creates the database tables.
+
+Do **not** add `DATE_SIMULEE` online: it replaces today's date.
+
+## 4. Create your account
+
+Do this from your computer, in the project folder (the free plan of Render has no terminal). Create a file named `.env.enligne` (Git ignores it) with:
+
+```
+DATABASE_URL="the string of step 2"
+COMPTE_EMAIL="your@email"
+COMPTE_MOT_DE_PASSE="12 characters or more"
+```
+
+Then run:
+
+```
+npm run compte:creer:enligne
+```
+
+It must answer `Compte créé dans la base …` followed by the address of your **online** database, not `localhost`. Then **delete `.env.enligne`**.
+
+To change the password later, do the same again. It also closes all open sessions.
+
+## 5. Open the app
+
+The address is shown at the top of the service page on Render (`https://….onrender.com`). Log in.
+
+## 6. Bring the data you already entered on your computer (optional)
+
+1. If the example is loaded on your computer, remove it first: `npm run exemple:supprimer`.
+2. On your computer: **Paramètres → Sauvegarde → Télécharger la sauvegarde**.
+3. Online: **Paramètres → Sauvegarde**, choose the file, **Vérifier le fichier**, then **Remplacer toutes les données**.
+
+Both must run the same version of the code.
+
+## Free or paid
+
+| | Render free | Render paid (from $7 a month) |
+|---|---|---|
+| After 15 minutes without use | falls asleep; the next page takes about 1 minute | stays awake |
+| Restarts | at any time | only when needed |
+| Hours | 750 a month | no limit |
+
+To change, edit `plan:` in `render.yaml` (`0.5c-512mb` is the smallest paid one) and push.
+
+## Updating the app
+
+1. Download a backup.
+2. Merge the new version into `main` and run `git push`. Render builds and updates the database by itself. If the build fails, the previous version keeps running.
+3. Download a new backup: a backup made before a change of the database structure cannot be restored after it.
+
+## If something goes wrong
+
+- **The build fails on `db:deploy`:** `DATABASE_URL` is wrong. Fix it in the service's **Environment** page, then **Manual Deploy**.
+- **"Trop de tentatives":** wait 15 minutes.
+- **Anything else:** open **Logs** on the service page.
