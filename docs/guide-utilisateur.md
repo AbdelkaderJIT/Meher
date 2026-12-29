@@ -15,7 +15,7 @@ Vous affectez les ouvriers. L’application calcule les dates. Elle ne choisit e
 | Causes de temps perdu | La liste proposée dans le suivi du jour |
 | Modèles | Vos chaudières types : ensembles, pièces, opérations, heures, enchaînement |
 
-Un ouvrier, une machine ou un modèle déjà utilisé ne se supprime pas : utilisez « Désactiver ».
+Un ouvrier, une machine ou un modèle déjà utilisé ne se supprime pas : utilisez « Désactiver ». S’il reste affecté à du travail non terminé, le tableau de bord le signale : l’application ne le retire jamais elle-même.
 
 ## 2. Créer et lancer un projet (menu « Projets »)
 
@@ -27,7 +27,7 @@ Tant qu’un projet est « Planifié », ses dates sont une **estimation** et il
 
 **Supprimer un projet :** le bouton « Supprimer » de la fiche n’existe que si **aucun travail** n’a été enregistré (un essai, une erreur). La suppression est définitive.
 
-**Terminer un projet :** quand toutes les opérations sont terminées, « Marquer livré », puis « Archiver » pour le retirer de la liste. Les projets livrés alimentent le « Temps réel moyen » des opérations de chaque modèle : le temps prévu ne change que si vous cliquez sur « Utiliser ».
+**Terminer un projet :** quand toutes les opérations sont terminées, « Marquer livré », puis « Archiver » pour le retirer de la liste. Les projets livrés alimentent le « Temps réel moyen » des opérations de chaque modèle : le temps prévu ne change que si vous cliquez sur « Utiliser ». Les opérations d’un projet livré ou archivé ne se modifient plus ; la fiche (client, commande, remarques) reste corrigeable.
 
 ## 3. Chaque jour (menu « Suivi du jour »)
 
@@ -36,7 +36,8 @@ La journée est déjà remplie comme prévu. Corrigez seulement les exceptions, 
 - heures travaillées différentes ;
 - heures perdues, avec leur **cause** ;
 - case « Terminée », ou « Nouveau reste (h) » s’il reste plus ou moins de travail que prévu ;
-- « Travail non prévu » pour ajouter une ligne.
+- « Travail non prévu » pour ajouter une ligne ;
+- une remarque, même sur une ligne sans heures.
 
 La validation est facultative et ne bloque jamais rien. Les jours se valident dans l’ordre. Pour corriger un jour validé, ouvrez-le puis « Enregistrer les corrections ». Tant que des jours passés ne sont pas validés, les dates sont **provisoires**.
 
