@@ -3,7 +3,7 @@ import type { LigneCharge, tableauCharge } from "@/lib/charge";
 import { formatJour, formatJourAbrege } from "@/lib/dates";
 import { formatNombre } from "@/lib/formats";
 
-const cellule = "border-b border-trait-leger px-3 py-2 align-middle";
+const cellule = "border-b border-trait-leger px-2 py-2 align-middle 2xl:px-3";
 
 // The percentage is always written: the bar and the color only help to spot it.
 function Case({ heures, disponibles }: LigneCharge["semaines"][number]) {
@@ -59,7 +59,7 @@ export function Tableau({ charge, heuresParSemaine }: { charge: ReturnType<typeo
               <th scope="col" className={colonne}>Métier</th>
               <th scope="col" className={colonne}>Total</th>
               {charge.semaines.map((s) => (
-                <th key={s} scope="col" className={`${colonne} min-w-32 px-3 text-encre`}>
+                <th key={s} scope="col" className={`${colonne} min-w-28 px-2 text-encre 2xl:min-w-32 2xl:px-3`}>
                   <span aria-hidden="true" title={`Semaine du ${formatJour(s)}`} className="font-bold whitespace-nowrap">{formatJourAbrege(s)}</span>
                   <span className="sr-only">Semaine du {formatJour(s)}</span>
                 </th>

@@ -7,7 +7,7 @@ import { Pastille } from "@/components/pastille";
 import { bouton, cadre, carte, champ, colonne, etiquette } from "@/components/styles";
 import { regrouper } from "@/lib/gantt";
 import { formatNombre } from "@/lib/formats";
-import { STATUTS_OPERATION, texteTerminees } from "@/lib/libelles";
+import { STATUTS_OPERATION, texteBloquees, texteNonAffectees, texteTerminees } from "@/lib/libelles";
 import type { StatutOperation } from "@/lib/planning/types";
 import type { Resultat } from "@/lib/resultat";
 import { affecterMachine, affecterOuvriers, bloquerOperation, deplacerOperation, enregistrerOperation, placerOperation, supprimerOperation } from "../../actions";
@@ -105,7 +105,7 @@ function Affectation({ o, ouvriers, machines }: { o: LigneOperation; ouvriers: C
       <td className={caseCellule}>
         <select
           aria-label={`Machine de l’opération ${o.numero}`}
-          className="min-h-9 w-20 rounded-md border border-bord bg-white px-0.5 xl:w-40"
+          className="min-h-9 w-28 rounded-md border border-bord bg-white px-0.5 xl:w-40"
           value={machineId ?? ""}
           disabled={enCours}
           onChange={(e) => {
@@ -219,6 +219,9 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers, lec
                             <span aria-hidden="true" className={`text-bleu ${ouvert ? "rotate-90" : ""}`}>❯</span>
                             <span className="text-lg font-bold">{g.nom}</span>
                             <span className="font-medium text-doux">: {texteTerminees(g.membres.filter((o) => o.statut === "TERMINEE").length, g.membres.length)}</span>
+                            {/* What needs the manager stays in sight when the part is closed. */}
+                            {g.membres.some((o) => o.statut === "BLOQUEE") && <span className="text-sm font-bold text-rouge">■ {texteBloquees(g.membres.filter((o) => o.statut === "BLOQUEE").length)}</span>}
+                            {g.membres.some((o) => o.nonAffectee) && <span className="text-sm font-bold text-rouge">⚠ {texteNonAffectees(g.membres.filter((o) => o.nonAffectee).length)}</span>}
                           </button>
                         </th>
                       </tr>

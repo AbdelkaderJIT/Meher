@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { texteBloquees, texteTerminees } from "@/lib/libelles";
+import { texteBloquees, texteNonAffectees, texteTerminees } from "@/lib/libelles";
 
 describe("how far a part is", () => {
   it("counts the finished operations out of all", () => {
@@ -14,5 +14,13 @@ describe("blocked work in a closed part", () => {
     expect(texteBloquees(0)).toBe("");
     expect(texteBloquees(1)).toBe("1 opération bloquée");
     expect(texteBloquees(3)).toBe("3 opérations bloquées");
+  });
+});
+
+describe("work without a worker in a closed part", () => {
+  it("counts the operations to assign, and says nothing when there is none", () => {
+    expect(texteNonAffectees(0)).toBe("");
+    expect(texteNonAffectees(1)).toBe("1 non affectée");
+    expect(texteNonAffectees(4)).toBe("4 non affectées");
   });
 });

@@ -43,6 +43,7 @@ export default async function PageGantt({ params }: { params: Promise<{ id: stri
           qui: o.ouvriers.map((w) => ouvriers.get(w)).join(", "),
           terminee: o.statut === "TERMINEE",
           bloquee: o.statut === "BLOQUEE",
+          nonAffectee: o.nonAffectee,
           debut: o.debut,
           fin: o.fin,
           finJour: o.finReelle,

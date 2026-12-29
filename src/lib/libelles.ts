@@ -18,3 +18,7 @@ export function texteTerminees(terminees: number, total: number): string {
 export function texteBloquees(n: number): string {
   return n ? `${n} opération${n > 1 ? "s" : ""} bloquée${n > 1 ? "s" : ""}` : "";
 }
+
+export function texteNonAffectees(n: number): string {
+  return n ? `${n} non affectée${n > 1 ? "s" : ""}` : "";
+}

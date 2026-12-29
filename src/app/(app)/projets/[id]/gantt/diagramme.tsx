@@ -2,7 +2,7 @@
 import { Fragment, useState } from "react";
 import { bouton } from "@/components/styles";
 import { regrouper, resumerCases, type Case } from "@/lib/gantt";
-import { texteBloquees } from "@/lib/libelles";
+import { texteBloquees, texteNonAffectees } from "@/lib/libelles";
 
 export interface LigneDiagramme {
   id: number;
@@ -13,6 +13,7 @@ export interface LigneDiagramme {
   qui: string;
   terminee: boolean;
   bloquee: boolean;
+  nonAffectee: boolean;
   debut: string;
   fin: string;
   finJour: string | null;
@@ -27,7 +28,7 @@ const SORTES = {
   FAIT: { classe: "bg-vert text-white", signe: "✓", texte: "Terminé" },
   MARGE: { classe: "bg-marge text-encre", signe: "~", texte: "À faire, il reste de la marge" },
   CRITIQUE: { classe: "bg-orange text-encre", signe: "!", texte: "À faire, un retard décale la livraison" },
-  INCONNUE: { classe: "bg-white text-encre ring-2 ring-inset ring-bord", signe: "?", texte: "Marge inconnue (fin à confirmer)" },
+  INCONNUE: { classe: "bg-white text-encre border-2 border-bord", signe: "?", texte: "Marge inconnue (fin à confirmer)" },
   BLOQUEE: { classe: "hachures text-encre", signe: "■", texte: "Bloqué" },
 } as const;
 
@@ -69,7 +70,7 @@ export function Diagramme({ jours, aujourdhui, lignes }: Props) {
     const fin = cases[i + 1] !== cases[i];
     const derniere = i === cases.findLastIndex(Boolean);
     return (
-      <div className={`relative flex items-center justify-center text-xs font-bold ${hauteur} ${sorte.classe} ${debut ? "rounded-l" : ""} ${fin ? "rounded-r" : ""}`}>
+      <div className={`relative flex items-center justify-center text-xs font-bold ${hauteur} ${sorte.classe} ${debut ? "rounded-l" : "border-l-0"} ${fin ? "rounded-r" : "border-r-0"}`}>
         {debut && <span aria-hidden="true">{sorte.signe}</span>}
         <span className="sr-only">{sorte.texte}</span>
         {derniere && etiquette && (
@@ -141,6 +142,7 @@ export function Diagramme({ jours, aujourdhui, lignes }: Props) {
                           <span className="block text-xs font-medium text-doux">{finDe(g.membres)}</span>
                           {/* Blocked work has no bar: a closed group must still say it. */}
                           {g.membres.some((o) => o.bloquee) && <span className="block text-xs font-bold text-rouge">■ {texteBloquees(g.membres.filter((o) => o.bloquee).length)}</span>}
+                          {g.membres.some((o) => o.nonAffectee) && <span className="block text-xs font-bold text-rouge">⚠ {texteNonAffectees(g.membres.filter((o) => o.nonAffectee).length)}</span>}
                         </span>
                       </button>
                     </th>
@@ -154,7 +156,11 @@ export function Diagramme({ jours, aujourdhui, lignes }: Props) {
                         <th scope="row" className={`${fixe} border-b border-b-trait-leger py-2 pl-12 ${choisie === l.id ? "bg-bleu-pale" : "bg-slate-50"}`}>
                           <button type="button" className="block w-full text-left" title={`${l.ensemble}, ${l.piece} : ${l.nom}`} onClick={() => setChoisie(l.id)}>
                             <span className="block text-sm font-semibold">{l.numero} {l.nom}</span>
-                            <span className="block text-xs font-medium text-doux">{l.qui || "Sans ouvrier"}</span>
+                            {l.nonAffectee ? (
+                              <span className="block text-xs font-bold text-rouge">⚠ Non affectée</span>
+                            ) : (
+                              <span className="block text-xs font-medium text-doux">{l.qui || "Sans ouvrier"}</span>
+                            )}
                           </button>
                         </th>
                         {l.bloquee ? (
