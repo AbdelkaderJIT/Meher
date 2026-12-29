@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useOptimistic, useState, useTransition } from "react";
+import { appeler } from "@/components/appeler";
 import { BoutonAction, Formulaire, Message } from "@/components/formulaire";
 import { PoigneeGlisser } from "@/components/poignee-glisser";
 import { carte, champ, etiquette } from "@/components/styles";
@@ -67,7 +68,7 @@ function Affectation({ o, ouvriers, machines }: { o: LigneOperation; ouvriers: C
     setEtat({});
     demarrer(async () => {
       montrer();
-      setEtat(await action());
+      setEtat(await appeler(action));
     });
   };
   return (

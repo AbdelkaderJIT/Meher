@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { appeler } from "@/components/appeler";
 import { BoutonAction, Message } from "@/components/formulaire";
 import { bouton, boutonPrincipal, carte, champ, etiquette } from "@/components/styles";
 import { formatJour } from "@/lib/dates";
@@ -31,11 +32,15 @@ export function Changements({ id, numero, statut, priorite, archive, supprimable
 
   const montrer = (changement: Changement) => {
     setEtat({});
-    demarrer(async () => setApercu({ changement, lignes: await apercuChangement(id, changement) }));
+    demarrer(async () => {
+      const lignes = await appeler(() => apercuChangement(id, changement));
+      if (Array.isArray(lignes)) setApercu({ changement, lignes });
+      else setEtat(lignes);
+    });
   };
   const confirmer = (changement: Changement) =>
     demarrer(async () => {
-      setEtat(await appliquerChangement(id, changement));
+      setEtat(await appeler(() => appliquerChangement(id, changement)));
       setApercu(null);
     });
 

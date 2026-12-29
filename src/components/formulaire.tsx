@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import type { Resultat } from "@/lib/resultat";
+import { appeler } from "./appeler";
 import { bouton, boutonPrincipal } from "./styles";
 
 export function Message({ etat }: { etat: Resultat }) {
@@ -38,7 +39,7 @@ export function Formulaire({ titre, action, envoyer = "Enregistrer", vider, annu
         const donnees = new FormData(formulaire);
         setEtat({});
         demarrer(async () => {
-          const resultat = await action(donnees);
+          const resultat: Resultat = await appeler(() => action(donnees));
           setEtat(resultat);
           if (!resultat.ok) return;
           if (vider) formulaire.reset();
@@ -80,7 +81,7 @@ export function BoutonAction({ action, confirmation, libelle, className = bouton
         onClick={() => {
           if (confirmation && !window.confirm(confirmation)) return;
           setEtat({});
-          demarrer(async () => setEtat(await action()));
+          demarrer(async () => setEtat(await appeler(action)));
         }}
       >
         {children}
