@@ -54,8 +54,9 @@ export function Saisie({ journee }: { journee: Journee }) {
   const [ajout, setAjout] = useState({ ouvrier: "", operation: "" });
 
   const changer = (cle: number, champs: Partial<Ligne>) => setLignes((toutes) => toutes.map((l) => (l.cle === cle ? { ...l, ...champs } : l)));
-  const perdre = (l: Ligne, perdues: string) =>
-    changer(l.cle, { perdues, ...(!l.touchee && { travaillees: formatNombre(Math.max(0, Math.round((l.defaut - lire(perdues)) * 100) / 100)) }) });
+  /** The hours proposed less the hours lost. */
+  const resteTravaille = (defaut: number, perdues: string) => formatNombre(Math.max(0, Math.round((defaut - lire(perdues)) * 100) / 100));
+  const perdre = (l: Ligne, perdues: string) => changer(l.cle, { perdues, ...(!l.touchee && { travaillees: resteTravaille(l.defaut, perdues) }) });
 
   /** Ticked when the plan ends the operation this day, as long as all its hours are done. */
   const terminee = (o: Operation) => {
@@ -126,8 +127,8 @@ export function Saisie({ journee }: { journee: Journee }) {
                   value={l.ouvrierId ?? ""}
                   onChange={(e) => {
                     const ouvrierId = e.target.value ? Number(e.target.value) : null;
-                    const prevues = formatNombre(Math.min(l.prevu ?? 0, o.reste));
-                    changer(l.cle, { ouvrierId, ...(!l.touchee && { travaillees: ouvrierId ? prevues : "0" }) });
+                    const defaut = ouvrierId ? Math.min(l.prevu ?? 0, o.reste) : 0;
+                    changer(l.cle, { ouvrierId, defaut, ...(!l.touchee && { travaillees: resteTravaille(defaut, l.perdues) }) });
                   }}
                 >
                   <option value="">Personne</option>

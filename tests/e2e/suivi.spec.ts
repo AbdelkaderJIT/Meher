@@ -33,6 +33,32 @@ const resultatProjet = async (page: Page, nom: string) => {
   return page.locator("dl > div").filter({ has: page.getByText(nom, { exact: true }) }).locator("dd");
 };
 
+test("opération non affectée : les heures perdues se déduisent de celles de l’ouvrier choisi", async ({ page }) => {
+  const base = baseDeTest();
+  const affectations = await base.operationOuvrier.findMany({ where: { operation: { numero: 60 } } });
+  await base.operationOuvrier.deleteMany({ where: { operation: { numero: 60 } } });
+  try {
+    await ouvrirJour(page, "2027-01-11");
+    const qui = champ(page, "Qui a travaillé, P-2027-001, opération 60");
+    const travaillees = champ(page, "Heures travaillées, Sans ouvrier, P-2027-001, opération 60");
+    const perdues = champ(page, "Heures perdues, Sans ouvrier, P-2027-001, opération 60");
+    await qui.selectOption({ label: "Soudeur 1" });
+    const prevues = Number((await travaillees.inputValue()).replace(",", "."));
+    expect(prevues).toBeGreaterThan(0.5);
+    const reste = String(Math.round((prevues - 0.5) * 100) / 100).replace(".", ",");
+    await perdues.fill("0,5");
+    await expect(travaillees).toHaveValue(reste);
+    // The other order: the lost hours first, the worker afterwards.
+    await qui.selectOption("");
+    await expect(travaillees).toHaveValue("0");
+    await qui.selectOption({ label: "Soudeur 1" });
+    await expect(travaillees).toHaveValue(reste);
+  } finally {
+    await base.operationOuvrier.createMany({ data: affectations });
+    await base.$disconnect();
+  }
+});
+
 test("le premier jour à valider s’ouvre, prévu comme au planning ; un clic le valide", async ({ page }, info) => {
   await ouvrirJour(page);
   await expect(page).toHaveURL(/jour=2027-01-11/);
