@@ -4,13 +4,10 @@
 services:
   - type: web
     name: planification-chaudieres
-    runtime: node
+    # Built and started as the Dockerfile says; the tables are created or updated at each start.
+    runtime: docker
     region: frankfurt # choose the database in the same region
     plan: free # or 0.5c-512mb (paid), which does not fall asleep
-    # The tables are created or updated here, only after a successful build.
-    # (Render's "preDeployCommand" does not exist on the free plan.)
-    buildCommand: npm ci --include=dev && npm run build && npm run db:deploy
-    startCommand: npm start
     healthCheckPath: /connexion # answers without asking the database
     envVars:
       - key: DATABASE_URL

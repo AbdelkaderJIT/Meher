@@ -1,0 +1,14 @@
+# Never put secrets or local files in the image.
+.env
+.env.*
+.neon
+.git
+.claude
+node_modules
+.next
+src/generated
+*.tsbuildinfo
+test-results
+playwright-report
+tests/e2e/.auth
+docs

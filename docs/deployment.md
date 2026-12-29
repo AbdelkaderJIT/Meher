@@ -32,9 +32,23 @@ Neon free plan: 1 GB of storage (far more than this app needs), sleeps after 5 m
 
 ## 3. Create the web service on Render
 
-1. On [render.com](https://render.com), choose **New → Blueprint** and connect your GitHub repository. Render reads `render.yaml`.
-2. It asks for `DATABASE_URL`: paste the string of step 2.
-3. Confirm. The first build takes a few minutes. It also creates the database tables.
+Render builds the app from the `Dockerfile`. Two ways, choose one.
+
+**With the Blueprint:** on [render.com](https://render.com), choose **New → Blueprint**, connect your GitHub repository and pick the branch. Render reads `render.yaml` and asks for `DATABASE_URL`: paste the string of step 2.
+
+**By hand:** choose **New → Web Service**, connect your GitHub repository, then set:
+
+| Field | Value |
+|---|---|
+| Language | Docker |
+| Branch | the version you want online |
+| Region | Frankfurt |
+| Health Check Path (under Advanced) | `/connexion` |
+| Environment variable `DATABASE_URL` | the string of step 2 |
+
+Leave **Docker Command** empty.
+
+The first build takes a few minutes. At each start the app creates or updates the database tables.
 
 Do **not** add `DATE_SIMULEE` online: it replaces today's date.
 
@@ -83,11 +97,11 @@ To change, edit `plan:` in `render.yaml` (`0.5c-512mb` is the smallest paid one)
 ## Updating the app
 
 1. Download a backup.
-2. Merge the new version into `main` and run `git push`. Render builds and updates the database by itself. If the build fails, the previous version keeps running.
+2. Merge the new version into the branch Render uses and run `git push`. Render builds it and, when it starts, updates the database by itself. If the build or the start fails, the previous version keeps running.
 3. Download a new backup: a backup made before a change of the database structure cannot be restored after it.
 
 ## If something goes wrong
 
-- **The build fails on `db:deploy`:** `DATABASE_URL` is wrong. Fix it in the service's **Environment** page, then **Manual Deploy**.
+- **The service stops while starting, with a database error in the logs:** `DATABASE_URL` is wrong. Fix it in the service's **Environment** page, then **Manual Deploy**.
 - **"Trop de tentatives":** wait 15 minutes. A browser where you have already logged in has its own limit: other people's attempts do not block it. A new browser can be refused while somebody else keeps trying.
 - **Anything else:** open **Logs** on the service page.
