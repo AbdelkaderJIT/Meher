@@ -25,7 +25,9 @@ Un ouvrier, une machine ou un modèle déjà utilisé ne se supprime pas : utili
 
 Tant qu’un projet est « Planifié », ses dates sont une **estimation** et il n’occupe personne. Changer la priorité ou mettre en pause montre aussi l’effet avant de confirmer.
 
-**Terminer un projet :** quand toutes les opérations sont terminées, « Marquer livré », puis « Archiver » pour le retirer de la liste (les projets ne se suppriment pas). Les projets livrés alimentent le « Temps réel moyen » des opérations de chaque modèle : le temps prévu ne change que si vous cliquez sur « Utiliser ».
+**Supprimer un projet :** le bouton « Supprimer » de la fiche n’existe que si **aucun travail** n’a été enregistré (un essai, une erreur). La suppression est définitive.
+
+**Terminer un projet :** quand toutes les opérations sont terminées, « Marquer livré », puis « Archiver » pour le retirer de la liste. Les projets livrés alimentent le « Temps réel moyen » des opérations de chaque modèle : le temps prévu ne change que si vous cliquez sur « Utiliser ».
 
 ## 3. Chaque jour (menu « Suivi du jour »)
 

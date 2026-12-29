@@ -246,3 +246,57 @@ describe("archived and example projects", () => {
     expect([await base.jourValide.count(), await base.saisie.count()]).toEqual([0, 0]);
   });
 });
+
+describe("deleting a project", () => {
+  beforeEach(async () => exemple.charger(base));
+
+  const lancerDepuisModele = async () => {
+    const modele = await modeleExemple();
+    const id = await projets.creer(base, { ...fiche(), modeleId: modele.id }, AUJOURDHUI);
+    await projets.lancer(base, id, AUJOURDHUI);
+    await projets.changerPriorite(base, id, "URGENTE");
+    return id;
+  };
+
+  it("removes a launched project with no recorded work, and nothing else", async () => {
+    const compter = async () => [
+      await base.projet.count(),
+      await base.ensemble.count(),
+      await base.piece.count(),
+      await base.operation.count(),
+      await base.operationDependance.count(),
+      await base.operationOuvrier.count(),
+      await base.changementPriorite.count(),
+      await base.modeleOperation.count(),
+      await base.ouvrier.count(),
+      await base.saisie.count(),
+    ];
+    const avant = await compter();
+    const id = await lancerDepuisModele();
+    expect(await projets.sansTravailEnregistre(base, id)).toBe(true);
+    await projets.supprimer(base, id);
+    expect(await compter()).toEqual(avant);
+  });
+
+  it("refuses a project with recorded hours", async () => {
+    const { id } = await projetExemple();
+    const avant = [await base.operation.count(), await base.saisie.count()];
+    expect(await projets.sansTravailEnregistre(base, id)).toBe(false);
+    await expect(projets.supprimer(base, id)).rejects.toThrow(/travail a été enregistré/);
+    expect([await base.operation.count(), await base.saisie.count()]).toEqual(avant);
+  });
+
+  it("refuses a project with an operation finished or re-estimated, even without hours", async () => {
+    const id = await lancerDepuisModele();
+    const { id: operationId } = await operation(id, 10);
+    const jour = new Date("2027-01-11T00:00:00Z");
+    await base.operation.update({ where: { id: operationId }, data: { heuresRestantes: 5, heuresRestantesAu: jour } });
+    await expect(projets.supprimer(base, id)).rejects.toThrow(/travail a été enregistré/);
+    await base.operation.update({ where: { id: operationId }, data: { heuresRestantes: null, heuresRestantesAu: null, statut: "TERMINEE", finReelle: jour } });
+    await expect(projets.supprimer(base, id)).rejects.toThrow(/travail a été enregistré/);
+  });
+
+  it("says when the project no longer exists", async () => {
+    await expect(projets.supprimer(base, 999_999)).rejects.toThrow(/n’existe plus/);
+  });
+});

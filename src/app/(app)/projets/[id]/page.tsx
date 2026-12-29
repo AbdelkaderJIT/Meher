@@ -3,7 +3,9 @@ import { Caracteristiques } from "@/components/caracteristiques";
 import { Formulaire } from "@/components/formulaire";
 import { carte } from "@/components/styles";
 import { formatJour } from "@/lib/dates";
+import { db } from "@/lib/db";
 import { formatNombre } from "@/lib/formats";
+import { sansTravailEnregistre } from "@/lib/gestion/projets";
 import { texteRetard } from "@/lib/libelles";
 import { bilanProjet } from "@/lib/planning/suivi";
 import { exigerUtilisateur } from "@/lib/session";
@@ -19,6 +21,7 @@ export default async function PageFiche({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const { projet, resultat, retard, retardDepart } = await chargerProjet(id);
   const bilan = bilanProjet(projet.operations);
+  const supprimable = await sansTravailEnregistre(db(), projet.id);
   const heures = (n: number) => `${formatNombre(n)} h`;
   const jour = (j: string | null) => (j ? formatJour(j) : "—");
   const fin = resultat?.aConfirmer ? "à confirmer" : jour(resultat?.fin ?? null);
@@ -41,7 +44,7 @@ export default async function PageFiche({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="space-y-6">
-      <Changements id={projet.id} numero={projet.numero} statut={projet.statut} priorite={projet.priorite} archive={projet.archive} />
+      <Changements id={projet.id} numero={projet.numero} statut={projet.statut} priorite={projet.priorite} archive={projet.archive} supprimable={supprimable} />
       <section>
         <h2 className="mb-2 text-lg font-semibold">Résultats</h2>
         <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

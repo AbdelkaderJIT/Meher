@@ -22,7 +22,7 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - **Login:** every page and server action starts with `await exigerUtilisateur()`, every API route with `await refuserSiAnonyme()`. `src/proxy.ts` is only a first barrier. `tests/unit/acces.test.ts` checks this.
 - Validate all input on the server (Zod). Save related changes in one transaction.
 - **Days** are `"YYYY-MM-DD"` text in the code and `@db.Date` in the database, converted only by `src/lib/dates.ts`. "Today" is the day in Africa/Tunis.
-- No secret in Git. Confirm before any deletion. Archive projects. Deactivate workers, machines and models that are used.
+- No secret in Git. Confirm before any deletion. Archive projects; a project can be deleted only when **no work was recorded** on it (no hours, no operation started, finished or re-estimated; decided by the user 29/12/2026). Deactivate workers, machines and models that are used.
 - Status is never shown by color alone. Helpful empty states and clear French messages. Usable on a tablet.
 - Example data has `exemple = true`, including validated days, so that one command can remove it.
 

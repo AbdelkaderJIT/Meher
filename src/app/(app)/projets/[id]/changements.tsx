@@ -7,7 +7,7 @@ import type { Changement, LigneApercu } from "@/lib/gestion/projets";
 import { PRIORITES, texteRetard } from "@/lib/libelles";
 import type { Priorite, StatutProjet } from "@/lib/planning/types";
 import type { Resultat } from "@/lib/resultat";
-import { apercuChangement, appliquerChangement, archiverProjet, livrerProjet } from "../actions";
+import { apercuChangement, appliquerChangement, archiverProjet, livrerProjet, supprimerProjet } from "../actions";
 
 const date = (jour: string | null) => (jour ? formatJour(jour) : "à confirmer");
 /** "2 jours plus tard", "1 jour plus tôt". */
@@ -19,10 +19,12 @@ interface Props {
   statut: StatutProjet;
   priorite: Priorite;
   archive: boolean;
+  /** No work recorded yet. */
+  supprimable: boolean;
 }
 
 // A change of priority, a pause or a launch is shown first, then confirmed.
-export function Changements({ id, numero, statut, priorite, archive }: Props) {
+export function Changements({ id, numero, statut, priorite, archive, supprimable }: Props) {
   const [apercu, setApercu] = useState<{ changement: Changement; lignes: LigneApercu[] } | null>(null);
   const [etat, setEtat] = useState<Resultat>({});
   const [enCours, demarrer] = useTransition();
@@ -55,6 +57,14 @@ export function Changements({ id, numero, statut, priorite, archive }: Props) {
         )}
         {(statut === "PLANIFIE" || statut === "LIVRE") && (
           <BoutonAction action={archiverProjet.bind(null, id, !archive)} confirmation={archive ? undefined : `Archiver le projet ${numero} ?`}>{archive ? "Désarchiver" : "Archiver"}</BoutonAction>
+        )}
+        {supprimable && (
+          <BoutonAction
+            action={supprimerProjet.bind(null, id)}
+            confirmation={`Supprimer définitivement le projet ${numero} ? Ses opérations et ses affectations seront effacées, et les dates des autres projets recalculées. Cette action est irréversible.`}
+          >
+            Supprimer
+          </BoutonAction>
         )}
         <Message etat={etat} />
       </div>

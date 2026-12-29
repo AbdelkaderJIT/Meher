@@ -55,6 +55,39 @@ test("fiche du projet d’exemple : les résultats du cahier des charges", async
   await sansDebordement(page);
 });
 
+test("supprimer un projet sans travail enregistré, avec confirmation", async ({ page }) => {
+  await ouvrir(page, "P-2027-001");
+  const supprimer = page.getByRole("button", { name: "Supprimer", exact: true });
+  await expect(page.getByRole("button", { name: "Marquer livré" })).toBeVisible();
+  await expect(supprimer).toHaveCount(0); // it has recorded hours
+
+  await page.goto("/projets");
+  await page.getByText("Nouveau projet").click();
+  const f = page.getByRole("form", { name: "Nouveau projet" });
+  await f.getByLabel("Numéro").fill("ESSAI-SUPPRIMER");
+  await f.getByLabel("Date de début").fill("2027-01-13");
+  await f.getByRole("button", { name: "Créer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ESSAI-SUPPRIMER" })).toBeVisible();
+
+  // Refusing the confirmation changes nothing (the other tests accept every dialog).
+  page.removeAllListeners("dialog");
+  let question = "";
+  page.once("dialog", (d) => {
+    question = d.message();
+    void d.dismiss();
+  });
+  await supprimer.click();
+  expect(question).toContain("Supprimer définitivement le projet ESSAI-SUPPRIMER ?");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "ESSAI-SUPPRIMER" })).toBeVisible();
+
+  page.once("dialog", (d) => void d.accept());
+  await supprimer.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Projets" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ESSAI-SUPPRIMER" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "P-2027-001" })).toBeVisible();
+});
+
 test("Gantt : couleurs avec un signe, et l’explication au clic", async ({ page }, info) => {
   await ouvrir(page, "P-2027-001", "Gantt");
   const sortes = (n: number) => ligne(page, n).locator("td[data-sorte]").evaluateAll((l) => [...new Set(l.map((x) => x.getAttribute("data-sorte")))]);

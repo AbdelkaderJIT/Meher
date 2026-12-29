@@ -381,7 +381,30 @@ export async function livrer(base: Base, id: number, aujourdhui: Jour) {
   await base.projet.update({ where: { id }, data: { statut: "LIVRE", livreLe: versBase(aujourdhui) } });
 }
 
-/** Projects are archived, never deleted. */
+/** False as soon as hours are recorded, or an operation is started, finished or re-estimated. */
+export async function sansTravailEnregistre(base: Base | Tx, id: number) {
+  const avecTravail = await base.operation.count({
+    where: {
+      projetId: id,
+      OR: [{ saisies: { some: {} } }, { debutReel: { not: null } }, { finReelle: { not: null } }, { heuresRestantes: { not: null } }],
+    },
+  });
+  return avecTravail === 0;
+}
+
+/** For tests and mistakes only: recorded work is never lost, such a project is archived. */
+export async function supprimer(base: Base, id: number) {
+  await base.$transaction(async (tx) => {
+    if (!(await tx.projet.findUnique({ where: { id } }))) throw new ErreurMetier("Ce projet n’existe plus.");
+    if (!(await sansTravailEnregistre(tx, id))) {
+      throw new ErreurMetier("Du travail a été enregistré sur ce projet : il ne peut pas être supprimé, seulement archivé après livraison.");
+    }
+    // The operations first: a piece that still has operations cannot be removed.
+    await tx.operation.deleteMany({ where: { projetId: id } });
+    await tx.projet.delete({ where: { id } });
+  });
+}
+
 export async function archiver(base: Base, id: number, archive: boolean) {
   const projet = await statut(base, id);
   if (archive && (projet.statut === "EN_COURS" || projet.statut === "EN_PAUSE")) {

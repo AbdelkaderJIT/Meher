@@ -56,6 +56,13 @@ export async function archiverProjet(id: number, archive: boolean) {
   return executer(() => projets.archiver(db(), S.Id.parse(id), archive === true));
 }
 
+export async function supprimerProjet(id: number) {
+  await exigerUtilisateur();
+  const resultat = await executer(() => projets.supprimer(db(), S.Id.parse(id)));
+  if (resultat.ok) redirect("/projets");
+  return resultat;
+}
+
 export async function enregistrerOperation(projetId: number, operationId: number | null, donnees: FormData) {
   await exigerUtilisateur();
   return executer(() =>
