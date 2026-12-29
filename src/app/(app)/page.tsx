@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DateLisible } from "@/components/date-lisible";
 import { EnTete, EtatVide } from "@/components/page";
-import { carte } from "@/components/styles";
-import { quiFaitQuoi } from "@/lib/charge";
-import { aujourdhui, formatJour, formatJourLong } from "@/lib/dates";
+import { Pastille } from "@/components/pastille";
+import { bouton, boutonPrincipal, cadre, colonne, titreSection } from "@/components/styles";
+import { quiFaitQuoi, resumeDuJour } from "@/lib/charge";
+import { aujourdhui, formatJourCourt, formatJourLong } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { formatNombre } from "@/lib/formats";
-import { lireAtelier } from "@/lib/gestion/charge";
+import { lireAtelier, type Atelier } from "@/lib/gestion/charge";
 import type { TypeAlerte } from "@/lib/alertes";
 import { PRIORITES, STATUTS_PROJET, texteRetard } from "@/lib/libelles";
-import { creerCalendrier } from "@/lib/planning/calendrier";
 import { exigerUtilisateur } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Tableau de bord" };
+export const metadata: Metadata = { title: "Accueil" };
 
 const ALERTES: Record<TypeAlerte, string> = {
   RETARD: "Retard",
@@ -24,18 +25,65 @@ const ALERTES: Record<TypeAlerte, string> = {
   EQUIPE: "Équipe",
 };
 const RANG = { URGENTE: 0, HAUTE: 1, NORMALE: 2 };
-const lien = "underline underline-offset-4";
+const cellule = "border-b border-trait px-3 py-4 xl:px-6 xl:py-6";
 
-export default async function PageTableauDeBord() {
+function Resultat({ retard }: { retard: number | null }) {
+  if (retard === null) return <>—</>;
+  return <Pastille teinte={retard > 0 ? "rouge" : retard === 0 ? "orange" : "vert"}>{retard === 0 ? "Juste à temps" : texteRetard(retard)}</Pastille>;
+}
+
+function LigneProjet({ p, jour }: { p: Atelier["projets"][number]; jour: string }) {
+  const { resultat } = p;
+  const pourcent = Math.round(p.bilan.avancement * 100);
+  const aVenir = pourcent === 0 && p.debut > jour;
+  return (
+    <tr>
+      <th scope="row" className={`${cellule} text-left`}>
+        <Link href={`/projets/${p.id}`} className="text-xl font-bold underline underline-offset-4 xl:text-2xl">{p.numero}</Link>
+        <span className="block text-sm font-medium text-doux">
+          {p.client || p.modele}
+          {(p.client || p.modele) && ", "}
+          {p.priorite === "URGENTE" ? <strong className="text-rouge">urgente</strong> : PRIORITES[p.priorite].toLowerCase()}
+        </span>
+        <span className="block text-sm font-medium text-doux">
+          {STATUTS_PROJET[p.statut]}
+          {p.bilan.tempsPerdu > 0 && ` · ${formatNombre(p.bilan.tempsPerdu)} h perdues`}
+        </span>
+      </th>
+      <td className={cellule}>
+        {aVenir ? (
+          <span className="text-base font-semibold">Démarre le {formatJourCourt(p.debut, jour)}</span>
+        ) : (
+          <>
+            <span className="text-xl font-bold xl:text-2xl">{pourcent} %</span>
+            <span aria-hidden="true" className="mt-1.5 block h-3.5 rounded-full bg-trait-leger">
+              <span className="block h-full rounded-full bg-vert" style={{ width: `${pourcent}%` }} />
+            </span>
+          </>
+        )}
+      </td>
+      <td className={`${cellule} text-2xl font-bold xl:text-3xl`}>
+        {resultat.aConfirmer ? <span className="text-xl">à confirmer</span> : resultat.fin ? <DateLisible jour={resultat.fin} reference={jour} /> : "—"}
+        {resultat.estimation && <span className="block text-sm font-medium text-doux">estimation</span>}
+        {resultat.provisoire && !resultat.aConfirmer && <span className="block text-sm font-medium text-doux">provisoire</span>}
+        {p.nonFiable && <span className="block text-sm font-medium text-rouge">⚠ date non fiable</span>}
+      </td>
+      <td className={`${cellule} text-xl xl:text-2xl`}>{p.promise ? <DateLisible jour={p.promise} reference={jour} /> : "—"}</td>
+      <td className={cellule}><Resultat retard={p.retard} /></td>
+    </tr>
+  );
+}
+
+export default async function PageAccueil() {
   await exigerUtilisateur();
   const jour = aujourdhui();
-  const { donnees, activite, projets, alertes, joursAValider } = await lireAtelier(db(), jour);
-  const enTete = <EnTete titre="Tableau de bord" sousTitre={`Aujourd’hui : ${formatJourLong(jour)}`} />;
+  const { activite, projets, alertes, joursAValider } = await lireAtelier(db(), jour);
+  const nouveau = <Link href="/projets?nouveau=1" className={`${bouton} min-h-15 text-lg`}>+ Nouveau projet</Link>;
 
   if (!projets.length) {
     return (
       <>
-        {enTete}
+        <EnTete surtitre={formatJourLong(jour)} titre="Aucun projet en cours" actions={nouveau} />
         <EtatVide titre="Aucun projet pour le moment">Les projets, leurs dates de fin et les alertes s’afficheront ici.</EtatVide>
       </>
     );
@@ -49,111 +97,92 @@ export default async function PageTableauDeBord() {
       (a.promise ?? "9999").localeCompare(b.promise ?? "9999") ||
       a.id - b.id,
   );
-  const travail = quiFaitQuoi(activite, { jours: [jour] });
-  const occupes = travail.lignes.filter((l) => l.jours[0]!.travaux.length || l.jours[0]!.absence);
-  const ouvert = creerCalendrier(donnees).estOuvre(jour);
+  const enCours = projets.filter((p) => p.statut === "EN_COURS").length;
+  const resume = resumeDuJour(activite, jour);
+  const occupes = quiFaitQuoi(activite, { jours: [jour] }).lignes.filter((l) => l.jours[0]!.travaux.length || l.jours[0]!.absence);
+  const mois = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" }).format(new Date(jour));
+  const chiffres: [number | string, string][] = [
+    ...(resume.ouvert
+      ? ([
+          [resume.auTravail, resume.auTravail > 1 ? "ouvriers au travail" : "ouvrier au travail"],
+          [resume.sansOperation, "sans opération"],
+          ...(resume.absents ? [[resume.absents, resume.absents > 1 ? "absents" : "absent"]] : []),
+        ] as [number, string][])
+      : []),
+    [`${formatNombre(resume.perdues)} h`, `perdues en ${mois}`],
+  ];
 
   return (
     <>
-      {enTete}
-      <div className="space-y-6">
+      <EnTete surtitre={formatJourLong(jour)} titre={enCours ? `${enCours} projet${enCours > 1 ? "s" : ""} en cours` : "Aucun projet en cours"} actions={nouveau} />
+      <div className="space-y-9">
         {joursAValider.length > 0 && (
-          <p className="rounded-md border border-amber-600 bg-amber-100 px-3 py-2 text-sm">
+          <p className="rounded-md border border-orange bg-orange-pale px-4 py-3 text-sm">
             {joursAValider.length === 1 ? "1 jour passé n’est pas validé" : `${joursAValider.length} jours passés ne sont pas validés`} : les dates sont provisoires.{" "}
-            <Link href="/suivi" className={lien}>Ouvrir le suivi du jour</Link>
+            <Link href="/suivi" className="font-bold underline underline-offset-4">Ouvrir le suivi du jour</Link>
           </p>
         )}
 
-        <section aria-labelledby="alertes">
-          <h2 id="alertes" className="mb-2 text-lg font-semibold">Alertes ({alertes.length})</h2>
-          {alertes.length ? (
-            <ul className={`${carte} space-y-1 text-sm`}>
+        <section aria-label="Projets" className={cadre}>
+          <table aria-label="Projets" className="w-full border-separate border-spacing-0 [&_tbody_tr:last-child>*]:border-b-0">
+            <thead>
+              <tr>
+                {["Projet", "Avancement", "Fin prévue", "Livraison", "Résultat"].map((t) => <th key={t} scope="col" className={`${colonne} xl:px-6`}>{t}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {tries.map((p) => <LigneProjet key={p.id} p={p} jour={jour} />)}
+            </tbody>
+          </table>
+        </section>
+
+        <div className="grid gap-12 xl:grid-cols-2">
+          <section aria-labelledby="alertes">
+            <h2 id="alertes" className={`${titreSection} mb-3`}>À surveiller ({alertes.length})</h2>
+            <ul className="border-t-2 border-encre">
               {alertes.map((a) => (
-                <li key={a.message}>
-                  <span className="font-semibold">⚠ {ALERTES[a.type]}.</span>{" "}
-                  <Link href={a.lien} className={lien}>{a.message}</Link>
+                <li key={a.message} className="border-b border-trait py-4">
+                  <span className="font-bold">⚠ {ALERTES[a.type]}.</span>{" "}
+                  <Link href={a.lien} className="underline underline-offset-4">{a.message}</Link>
                 </li>
               ))}
+              {!alertes.length && <li className="border-b border-trait py-4 text-doux">Aucune alerte.</li>}
             </ul>
-          ) : (
-            <p className={`${carte} text-sm text-slate-600`}>Aucune alerte.</p>
-          )}
-        </section>
+          </section>
 
-        <section aria-labelledby="projets">
-          <h2 id="projets" className="mb-2 text-lg font-semibold">Projets</h2>
-          <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white">
-            <table aria-label="Projets" className="w-full text-left text-sm">
-              <thead className="bg-slate-200">
-                <tr>
-                  {["Projet", "Priorité", "Statut", "Avancement", "Fin prévue", "Livraison promise", "Retard ou avance", "Temps perdu"].map((t) => (
-                    <th key={t} scope="col" className="px-2 py-2 align-bottom font-semibold">{t}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {tries.map((p) => {
-                  const enRetard = p.retard !== null && p.retard > 0;
-                  const pourcent = Math.round(p.bilan.avancement * 100);
-                  const { resultat } = p;
-                  return (
-                    <tr key={p.id} className={`border-t border-slate-200 ${enRetard ? "bg-red-100" : ""}`}>
-                      <th scope="row" className="px-2 py-2 font-semibold">
-                        <Link href={`/projets/${p.id}`} className={lien}>{p.numero}</Link>
-                        <span className="block text-xs font-normal text-slate-600">{p.client || p.modele}</span>
-                      </th>
-                      <td className="px-2 py-2">{PRIORITES[p.priorite]}</td>
-                      <td className="px-2 py-2">{STATUTS_PROJET[p.statut]}</td>
-                      <td className="px-2 py-2 tabular-nums">
-                        {pourcent} %
-                        <span aria-hidden className="mt-1 block h-1.5 w-16 rounded bg-slate-200">
-                          <span className="block h-full rounded bg-marine-800" style={{ width: `${pourcent}%` }} />
-                        </span>
-                      </td>
-                      <td className="px-2 py-2 tabular-nums">
-                        {resultat.aConfirmer ? "à confirmer" : resultat.fin ? formatJour(resultat.fin) : "—"}
-                        {resultat.estimation && <span className="block text-xs text-slate-600">estimation</span>}
-                        {resultat.provisoire && !resultat.aConfirmer && <span className="block text-xs text-slate-600">provisoire</span>}
-                        {p.nonFiable && <span className="block text-xs text-amber-800">⚠ date non fiable</span>}
-                      </td>
-                      <td className="px-2 py-2 tabular-nums">{p.promise ? formatJour(p.promise) : "—"}</td>
-                      <td className={`px-2 py-2 ${enRetard ? "font-semibold text-red-800" : ""}`}>
-                        {enRetard && "⚠ "}
-                        {texteRetard(p.retard)}
-                      </td>
-                      <td className="px-2 py-2 tabular-nums">{formatNombre(p.bilan.tempsPerdu)} h</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section aria-labelledby="travail">
-          <h2 id="travail" className="mb-2 text-lg font-semibold">Travail du jour</h2>
-          <div className={`${carte} text-sm`}>
-            {!ouvert && <p className="mb-2 font-medium">L’atelier ne travaille pas aujourd’hui.</p>}
-            {occupes.length ? (
-              <ul className="space-y-1">
-                {occupes.map((l) => (
-                  <li key={l.id}>
-                    <span className="font-semibold">{l.nom}</span> :{" "}
-                    {[
-                      ...(l.jours[0]!.absence ? [`absent (${l.jours[0]!.absence})`] : []),
-                      ...l.jours[0]!.travaux.map((t) => `${t.projet} ${t.numero} ${t.nom}, ${formatNombre(t.heures)} h`),
-                    ].join(" ; ")}
-                  </li>
+          <section aria-labelledby="travail">
+            <h2 id="travail" className={`${titreSection} mb-3`}>Aujourd’hui</h2>
+            <div className="space-y-5 border-t-2 border-encre pt-4">
+              {!resume.ouvert && <p className="font-bold">L’atelier ne travaille pas aujourd’hui.</p>}
+              <dl className="flex flex-wrap gap-x-12 gap-y-5">
+                {chiffres.map(([n, texte]) => (
+                  <div key={texte} className="flex flex-col">
+                    <dt className="order-2">{texte}</dt>
+                    <dd className="order-1 text-4xl font-bold">{n}</dd>
+                  </div>
                 ))}
-              </ul>
-            ) : (
-              <p className="text-slate-600">Rien de prévu aujourd’hui.</p>
-            )}
-            <p className="mt-2">
-              <Link href="/charge?vue=qui" className={lien}>Voir qui fait quoi</Link>
-            </p>
-          </div>
-        </section>
+              </dl>
+              <Link href="/suivi" className={`${boutonPrincipal} inline-flex items-center hover:text-white`}>Remplir le suivi du jour</Link>
+              {occupes.length > 0 && (
+                <details>
+                  <summary className="font-bold underline underline-offset-4">Détail par ouvrier</summary>
+                  <ul className="mt-3 space-y-1 text-sm">
+                    {occupes.map((l) => (
+                      <li key={l.id}>
+                        <span className="font-bold">{l.nom}</span> :{" "}
+                        {[
+                          ...(l.jours[0]!.absence ? [`absent (${l.jours[0]!.absence})`] : []),
+                          ...l.jours[0]!.travaux.map((t) => `${t.projet} ${t.numero} ${t.nom}, ${formatNombre(t.heures)} h`),
+                        ].join(" ; ")}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              <p><Link href="/charge?vue=qui" className="underline underline-offset-4">Voir qui fait quoi</Link></p>
+            </div>
+          </section>
+        </div>
       </div>
     </>
   );

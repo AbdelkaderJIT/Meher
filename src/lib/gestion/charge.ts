@@ -87,6 +87,7 @@ export async function lireAtelier(base: PrismaClient, aujourdhui: Jour) {
         modele: p.modele?.nom ?? null,
         priorite: p.priorite,
         statut: p.statut,
+        debut: depuisBase(p.dateDebut),
         promise,
         resultat,
         bilan,

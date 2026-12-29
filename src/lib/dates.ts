@@ -55,3 +55,14 @@ export function formatJour(jour: Jour): string {
 export function formatJourLong(jour: Jour): string {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(versBase(jour));
 }
+
+const dire = (jour: Jour, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" }).format(versBase(jour)).replace(/^1 /, "1er ");
+
+/** "26 février"; the year only when it is not the year of the reference day. */
+export function formatJourCourt(jour: Jour, reference: Jour): string {
+  return dire(jour, { day: "numeric", month: "long", ...(jour.slice(0, 4) !== reference.slice(0, 4) && { year: "numeric" }) });
+}
+
+/** "11 janv.", for column headings. */
+export const formatJourAbrege = (jour: Jour) => dire(jour, { day: "numeric", month: "short" });

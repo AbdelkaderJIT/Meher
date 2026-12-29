@@ -1,17 +1,78 @@
 @import "tailwindcss";
 
+/* The design the user chose: dark ink, one blue for actions, large text for a workshop screen. */
 @theme {
-  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-marine-950: #0f1f2e;
-  --color-marine-900: #16293b;
-  --color-marine-800: #21394f;
-  --color-marine-700: #2d4c68;
-  --color-braise-600: #b84a14;
-  --color-braise-700: #983b0e;
+  --font-sans: var(--police), "Segoe UI", system-ui, Arial, sans-serif;
+
+  --color-encre: #14202b;
+  --color-fond: #f3f5f7;
+  --color-doux: #4a5a69;
+  --color-bord: #5b6a78;
+  --color-trait: #cfd8e0;
+  --color-trait-leger: #dde4ea;
+  --color-bleu: #1b4f8f;
+  --color-bleu-fonce: #123866;
+  --color-bleu-pale: #cfe1f5;
+  --color-barre: #2f6db5;
+  --color-marge: #6fa6e0;
+  --color-orange: #f59a23;
+  --color-orange-clair: #f9c27a;
+  --color-orange-pale: #fde9cc;
+  --color-jour: #fff8ec;
+  --color-vert: #1f6b45;
+  --color-vert-fonce: #0f4a2d;
+  --color-vert-pale: #cde8d8;
+  --color-rouge: #a3260f;
+  --color-rouge-fonce: #8a1f0b;
+  --color-rouge-pale: #faddd6;
+  --color-rouge-leger: #fff4f1;
+
+  --color-slate-50: #f8fafb;
+  --color-slate-100: #f3f5f7;
+  --color-slate-200: #e4e9ee;
+  --color-slate-300: #cfd8e0;
+  --color-slate-400: #5b6a78;
+  --color-slate-500: #5b6a78;
+  --color-slate-600: #4a5a69;
+  --color-slate-700: #2c3a47;
+  --color-slate-900: #14202b;
+
+  --text-xs: 1.0625rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 1.1875rem;
+  --text-sm--line-height: 1.35;
+  --text-base: 1.3125rem;
+  --text-base--line-height: 1.35;
+  --text-lg: 1.4375rem;
+  --text-lg--line-height: 1.3;
+  --text-xl: 1.5625rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.1;
+
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
 }
 
 @layer base {
-  body { @apply bg-slate-100 text-slate-900 antialiased; }
-  button { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--color-braise-600); outline-offset: 2px; }
+  /* A tablet gets the same screens, a little smaller. */
+  html { font-size: 87.5%; }
+  @media (min-width: 80rem) { html { font-size: 100%; } }
+  body { @apply bg-fond text-base font-medium text-encre antialiased; }
+  a { @apply text-bleu; }
+  a:hover { @apply text-bleu-fonce; }
+  button, summary { cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; accent-color: var(--color-bleu); }
+  :focus-visible { outline: 3px solid var(--color-encre); outline-offset: 2px; }
+  /* A dark outline would not show on the dark header. */
+  .sombre :focus-visible { outline-color: #fff; }
+}
+
+/* A blocked operation: a pattern, not only a color. */
+@utility hachures {
+  background: repeating-linear-gradient(45deg, #7c8a97 0 5px, #d5dce2 5px 10px);
 }

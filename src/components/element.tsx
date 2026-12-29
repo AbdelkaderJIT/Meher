@@ -18,7 +18,7 @@ export function Element({ nom, details, actif, activer, supprimer, confirmation,
   return (
     <li className={`${carte} flex flex-wrap items-start gap-x-4 gap-y-2`}>
       <div className="min-w-48 flex-1">
-        <p className="font-semibold">
+        <p className="text-lg font-bold">
           {nom}
           {actif === false && <span className="ml-2 rounded border border-slate-500 bg-slate-200 px-2 py-0.5 text-xs font-medium">Désactivé</span>}
         </p>

@@ -247,3 +247,16 @@ export function quiFaitQuoi(activite: Activite, { jours, projetId }: { jours: Jo
   ];
   return { jours: jours.map((date) => ({ date, ferme: fermes.get(date) ?? null })), lignes };
 }
+
+/** The workshop on one day, and the hours lost since the first of its month. */
+export function resumeDuJour(activite: Activite, jour: Jour) {
+  const ouvert = calendrierDe(activite).estOuvre(jour);
+  const lignes = quiFaitQuoi(activite, { jours: [jour] }).lignes.filter((l) => l.id !== 0);
+  const actifs = new Set(activite.ouvriers.filter((w) => w.actif).map((w) => w.id));
+  const auTravail = lignes.filter((l) => l.jours[0]!.travaux.length).length;
+  const absents = lignes.filter((l) => actifs.has(l.id) && !l.jours[0]!.travaux.length && l.jours[0]!.absence).length;
+  const libres = lignes.filter((l) => actifs.has(l.id) && !l.jours[0]!.travaux.length && !l.jours[0]!.absence).length;
+  const mois = jour.slice(0, 7);
+  const perdues = activite.operations.flatMap((o) => o.saisies).filter((s) => s.jour.startsWith(mois) && s.jour <= jour).reduce((t, s) => t + s.heuresPerdues, 0);
+  return { ouvert, auTravail, absents: ouvert ? absents : 0, sansOperation: ouvert ? libres : 0, perdues: arrondir(perdues) };
+}

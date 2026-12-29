@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Formulaire } from "@/components/formulaire";
 import { EnTete, EtatVide } from "@/components/page";
-import { bouton, carte, champ, etiquette } from "@/components/styles";
+import { bouton, cadre, carte, champ, colonne, etiquette } from "@/components/styles";
 import { aujourdhui, depuisBase, formatJour } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { calculer } from "@/lib/gestion/planning";
@@ -15,17 +15,17 @@ import { ChampsFiche } from "./champs-fiche";
 
 export const metadata: Metadata = { title: "Projets" };
 
-type Recherche = Promise<{ q?: string; statut?: string; priorite?: string; archives?: string }>;
+type Recherche = Promise<{ q?: string; statut?: string; priorite?: string; archives?: string; nouveau?: string }>;
 
 export default async function PageProjets({ searchParams }: { searchParams: Recherche }) {
   await exigerUtilisateur();
-  const { q = "", statut = "", priorite = "", archives } = await searchParams;
+  const { q = "", statut = "", priorite = "", archives, nouveau } = await searchParams;
   const jour = aujourdhui();
   const [tous, modeles, numero, { donnees, planning }] = await Promise.all([
     db().projet.findMany({ orderBy: { id: "desc" }, include: { modele: { select: { nom: true } } } }),
     db().modele.findMany({ where: { actif: true }, orderBy: { nom: "asc" }, select: { id: true, nom: true } }),
     prochainNumero(db(), jour.slice(0, 4)),
-    calculer(db(), jour, { archives: Boolean((await searchParams).archives) }),
+    calculer(db(), jour, { archives: Boolean(archives) }),
   ]);
   const calendrier = creerCalendrier(donnees);
   const texte = q.trim().toLocaleLowerCase("fr");
@@ -41,9 +41,10 @@ export default async function PageProjets({ searchParams }: { searchParams: Rech
   return (
     <>
       <EnTete titre="Projets" />
-      <details className={`${carte} mb-4`}>
-        <summary className="cursor-pointer font-medium">Nouveau projet</summary>
-        <div className="mt-3">
+      {/* Open when reached from "+ Nouveau projet" on the home screen. */}
+      <details className={`${carte} mb-5`} open={nouveau !== undefined}>
+        <summary className="text-lg font-bold">Nouveau projet</summary>
+        <div className="mt-4">
           <Formulaire titre="Nouveau projet" envoyer="Créer" action={creerProjet}>
             <label className={`${etiquette} w-72`}>
               Modèle
@@ -62,7 +63,7 @@ export default async function PageProjets({ searchParams }: { searchParams: Rech
         <label className={`${etiquette} w-64`}>Recherche<input name="q" defaultValue={q} placeholder="Numéro, client, commande…" className={champ} /></label>
         <label className={`${etiquette} w-40`}>Statut<select name="statut" defaultValue={statut} className={champ}><option value="">Tous</option>{options(STATUTS_PROJET)}</select></label>
         <label className={`${etiquette} w-40`}>Priorité<select name="priorite" defaultValue={priorite} className={champ}><option value="">Toutes</option>{options(PRIORITES)}</select></label>
-        <label className="flex items-center gap-2 py-2 text-sm"><input type="checkbox" name="archives" value="1" defaultChecked={Boolean(archives)} /> Archivés</label>
+        <label className="flex min-h-13 items-center gap-2 text-sm"><input type="checkbox" name="archives" value="1" defaultChecked={Boolean(archives)} /> Archivés</label>
         <button className={bouton}>Filtrer</button>
         {(q || statut || priorite || archives) && <Link href="/projets" className="py-2 text-sm underline underline-offset-4">Tout afficher</Link>}
       </form>
@@ -72,10 +73,10 @@ export default async function PageProjets({ searchParams }: { searchParams: Rech
           {tous.length ? "Changez la recherche ou les filtres." : "Créez un premier projet avec « Nouveau projet », à partir d’un modèle ou de zéro."}
         </EtatVide>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white">
+        <div className={cadre}>
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-200">
-              <tr>{["Projet", "Client", "Priorité", "Statut", "Fin prévue aujourd’hui", "Livraison promise", "Écart à la promesse"].map((t) => <th key={t} scope="col" className="px-2 py-2 font-semibold">{t}</th>)}</tr>
+            <thead>
+              <tr>{["Projet", "Client", "Priorité", "Statut", "Fin prévue aujourd’hui", "Livraison promise", "Écart à la promesse"].map((t) => <th key={t} scope="col" className={`${colonne} px-3`}>{t}</th>)}</tr>
             </thead>
             <tbody>
               {projets.map((p) => {
@@ -83,7 +84,7 @@ export default async function PageProjets({ searchParams }: { searchParams: Rech
                 const promise = p.livraisonPromise && depuisBase(p.livraisonPromise);
                 const retard = r?.fin && promise ? calendrier.ecart(promise, r.fin) : null;
                 return (
-                  <tr key={p.id} className="border-t border-slate-200">
+                  <tr key={p.id} className="border-t border-trait-leger">
                     <th scope="row" className="px-2 py-2 font-semibold">
                       <Link href={`/projets/${p.id}`} className="underline underline-offset-4">{p.numero}</Link>
                       {p.modele && <span className="block text-xs font-normal text-slate-600">{p.modele.nom}</span>}

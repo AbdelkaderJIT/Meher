@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { onglet } from "./styles";
 
 const RUBRIQUES = [
-  ["/parametres", "Général"],
+  ["/parametres", "Vue d’ensemble"],
+  ["/parametres/general", "Général"],
   ["/parametres/ouvriers", "Ouvriers"],
   ["/parametres/absences", "Congés et absences"],
   ["/parametres/machines", "Machines"],
@@ -26,7 +28,7 @@ export function SousNavigation({ titre = "Rubriques des paramètres", rubriques 
             key={href}
             href={href}
             aria-current={actif ? "page" : undefined}
-            className={`rounded-md border px-3 py-2 text-sm ${actif ? "border-marine-900 bg-marine-900 font-semibold text-white underline underline-offset-4" : "border-slate-400 bg-white hover:bg-slate-200"}`}
+            className={onglet(actif)}
           >
             {nom}
           </Link>
