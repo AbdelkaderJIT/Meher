@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { EtatVide } from "@/components/page";
-import { formatJour, formatJourLong } from "@/lib/dates";
+import { lundi } from "@/lib/charge";
+import { aujourdhui, formatJourAbrege, formatJourCourt, formatJourLong } from "@/lib/dates";
+import { db } from "@/lib/db";
 import { grille } from "@/lib/gantt";
 import { exigerUtilisateur } from "@/lib/session";
 import { chargerProjet } from "../charger";
@@ -20,23 +22,31 @@ export default async function PageGantt({ params }: { params: Promise<{ id: stri
     operations.map((o) => ({ ...o, marge: o.margeHeures })),
     vue.calendrier,
   );
+  const ouvriers = new Map((await db().ouvrier.findMany({ select: { id: true, nom: true } })).map((w) => [w.id, w.nom]));
+  const jour = aujourdhui();
   return (
     <>
       {tronque && (
-        <p className="mb-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm">
+        <p className="mb-4 rounded-md border border-orange bg-orange-pale px-4 py-3 text-sm">
           ⚠ Le planning est très long : seuls les {jours.length} premiers jours sont affichés. Vérifiez les absences et les dates.
         </p>
       )}
       <Diagramme
-        jours={jours.map((j) => ({ cle: j, court: formatJour(j).slice(0, 5), long: formatJourLong(j) }))}
+        aujourdhui={jours.find((j) => j >= jour) ?? null}
+        jours={jours.map((j) => ({ cle: j, semaine: lundi(j), titreSemaine: formatJourAbrege(lundi(j)), long: formatJourLong(j) }))}
         lignes={operations.map((o, i) => ({
           id: o.id,
           numero: o.numero,
           nom: o.nom,
-          groupe: `${o.ensemble} — ${o.piece}`,
+          ensemble: o.ensemble,
+          piece: o.piece,
+          qui: o.ouvriers.map((w) => ouvriers.get(w)).join(", "),
+          terminee: o.statut === "TERMINEE",
           bloquee: o.statut === "BLOQUEE",
           debut: o.debut,
           fin: o.fin,
+          finJour: o.finReelle,
+          finCourte: o.finReelle ? formatJourCourt(o.finReelle, jour) : null,
           marge: o.marge,
           raisons: o.raisons,
           cases: lignes[i]!.cases,

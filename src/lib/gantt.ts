@@ -46,3 +46,32 @@ export function grille(operations: LigneGantt[], calendrier: Calendrier): { jour
   }
   return { jours, lignes: lignes.map((l) => ({ id: l.id, cases: jours.map((j) => l.cases.get(j) ?? null) })), tronque };
 }
+
+export interface Groupe<T> {
+  /** Unique, also when a part comes back later in the list. */
+  cle: string;
+  nom: string;
+  membres: T[];
+}
+
+/** By part, in the order of the list. "consecutifs": a part that comes back starts a new group. */
+export function regrouper<T>(liste: T[], nomDe: (element: T) => string, { consecutifs = false } = {}): Groupe<T>[] {
+  const groupes: Groupe<T>[] = [];
+  for (const element of liste) {
+    const nom = nomDe(element);
+    const groupe = consecutifs ? (groupes.at(-1)?.nom === nom ? groupes.at(-1) : undefined) : groupes.find((g) => g.nom === nom);
+    if (groupe) groupe.membres.push(element);
+    else {
+      const fois = groupes.filter((g) => g.nom === nom).length;
+      groupes.push({ cle: `${nom} ${fois}`, nom, membres: [element] });
+    }
+  }
+  return groupes;
+}
+
+// What needs attention wins over what is already done.
+const IMPORTANCE = ["CRITIQUE", "INCONNUE", "MARGE", "FAIT"] as const;
+
+export function resumerCases(rangees: Case[][], colonnes: number): Case[] {
+  return Array.from({ length: colonnes }, (_, i) => IMPORTANCE.find((sorte) => rangees.some((r) => r[i] === sorte)) ?? null);
+}
