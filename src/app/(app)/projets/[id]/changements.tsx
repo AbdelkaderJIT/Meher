@@ -45,7 +45,7 @@ export function Changements({ id, numero, statut, priorite, archive, supprimable
         <label className={`${etiquette} w-40`}>
           Priorité
           {/* Shows the saved priority again after "Annuler". */}
-          <select className={champ} value={apercu?.changement.type === "priorite" ? apercu.changement.priorite : priorite} disabled={enCours} onChange={(e) => montrer({ type: "priorite", priorite: e.target.value as Priorite })}>
+          <select className={champ} value={apercu?.changement.type === "priorite" ? apercu.changement.priorite : priorite} disabled={enCours || archive || statut === "LIVRE"} onChange={(e) => montrer({ type: "priorite", priorite: e.target.value as Priorite })}>
             {Object.entries(PRIORITES).map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}
           </select>
         </label>

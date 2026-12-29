@@ -88,6 +88,32 @@ test("supprimer un projet sans travail enregistré, avec confirmation", async ({
   await expect(page.getByRole("link", { name: "P-2027-001" })).toBeVisible();
 });
 
+test("un projet archivé se consulte mais ne se modifie plus", async ({ page }) => {
+  await page.goto("/projets");
+  await page.getByText("Nouveau projet").click();
+  const f = page.getByRole("form", { name: "Nouveau projet" });
+  await f.getByLabel("Numéro").fill("ESSAI-ARCHIVE");
+  await f.getByLabel("Modèle").selectOption({ label: "Vapeur 2 t/h, 3 parcours" });
+  await f.getByLabel("Date de début").fill("2027-01-13");
+  await f.getByRole("button", { name: "Créer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ESSAI-ARCHIVE" })).toBeVisible();
+  await page.getByRole("button", { name: "Archiver" }).click();
+  await expect(page.getByRole("button", { name: "Désarchiver" })).toBeVisible();
+  await expect(page.getByLabel("Priorité")).toBeDisabled();
+
+  const onglets = page.getByRole("navigation", { name: "Onglets du projet" });
+  await onglets.getByRole("link", { name: "Opérations" }).click();
+  await expect(page.getByText("Ce projet est archivé : ses opérations ne se modifient plus.")).toBeVisible();
+  await expect(page.locator("tr[data-numero]")).toHaveCount(45);
+  await expect(page.locator("main table button")).toHaveCount(45); // only the names, which show the details
+  await expect(page.locator("main table select, main table input")).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Ajouter une opération" })).toHaveCount(0);
+
+  await onglets.getByRole("link", { name: "Fiche" }).click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Projets" })).toBeVisible();
+});
+
 test("Gantt : couleurs avec un signe, et l’explication au clic", async ({ page }, info) => {
   await ouvrir(page, "P-2027-001", "Gantt");
   const sortes = (n: number) => ligne(page, n).locator("td[data-sorte]").evaluateAll((l) => [...new Set(l.map((x) => x.getAttribute("data-sorte")))]);

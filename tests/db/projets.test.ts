@@ -247,6 +247,55 @@ describe("archived and example projects", () => {
   });
 });
 
+describe("a delivered or archived project", () => {
+  beforeEach(async () => exemple.charger(base));
+
+  const instantane = async (projetId: number) => [
+    await base.projet.findUniqueOrThrow({ where: { id: projetId }, select: { priorite: true, statut: true } }),
+    await base.operation.findMany({ where: { projetId }, orderBy: { id: "asc" }, include: { ouvriers: true, dependances: true } }),
+    await base.changementPriorite.count({ where: { projetId } }),
+  ];
+  const refuseTout = async (projetId: number) => {
+    const [op10, op20] = [await operation(projetId, 10), await operation(projetId, 20)];
+    const soudeur = (await base.ouvrier.findFirstOrThrow({ where: { nom: "Soudeur 1" } })).id;
+    const saisie = {
+      numero: 999, ensemble: "Calandre", piece: "Virole", nom: "Ajout", metierId: op10.metierId, heuresPrevues: 1,
+      apres: [], machineId: null, matiere: "", numeroPlan: "", remarques: "", ouvriers: [],
+    };
+    const avant = await instantane(projetId);
+    for (const changement of [
+      () => projets.enregistrerOperation(base, projetId, null, saisie, AUJOURDHUI),
+      () => projets.enregistrerOperation(base, projetId, op10.id, { ...saisie, numero: 10 }, AUJOURDHUI),
+      () => projets.affecterOuvriers(base, op10.id, [soudeur], AUJOURDHUI),
+      () => projets.affecterMachine(base, op10.id, null, AUJOURDHUI),
+      () => projets.deplacerOperation(base, op20.id, "haut"),
+      () => projets.placerOperation(base, op20.id, op10.id),
+      () => projets.supprimerOperation(base, op20.id),
+      () => projets.bloquer(base, op10.id, true),
+      () => projets.changerPriorite(base, projetId, "URGENTE"),
+    ]) {
+      await expect(changement()).rejects.toThrow(/livré ou archivé/);
+    }
+    expect(await instantane(projetId)).toEqual(avant);
+  };
+
+  it("refuses every change once delivered", async () => {
+    const { id } = await projetExemple();
+    const jour = new Date("2027-01-15T00:00:00Z");
+    await base.operation.updateMany({ where: { projetId: id }, data: { statut: "TERMINEE", debutReel: new Date("2027-01-04T00:00:00Z"), finReelle: jour } });
+    await projets.livrer(base, id, "2027-01-15");
+    await refuseTout(id);
+  });
+
+  it("refuses every change while archived", async () => {
+    const id = await projets.creer(base, { ...fiche(), modeleId: (await modeleExemple()).id }, AUJOURDHUI);
+    await projets.archiver(base, id, true);
+    await refuseTout(id);
+    await projets.archiver(base, id, false);
+    await projets.changerPriorite(base, id, "URGENTE");
+  });
+});
+
 describe("deleting a project", () => {
   beforeEach(async () => exemple.charger(base));
 

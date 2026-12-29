@@ -7,13 +7,12 @@ import { creerCalendrier } from "@/lib/planning/calendrier";
 import { heuresRestantes } from "@/lib/planning/suivi";
 import { ErreurMetier } from "./erreur";
 import { calculer } from "./planning";
+import { verrouille } from "./projets";
 
 export type { SaisieJournee };
 
 const jour = (date: Date | null) => (date ? depuisBase(date) : null);
 const lancee = (statut: string) => statut === "EN_COURS" || statut === "EN_PAUSE";
-/** Delivered and archived projects are history: they are shown, never changed. */
-const verrouille = (p: { statut: string; archiveLe: Date | null }) => p.statut === "LIVRE" || p.archiveLe !== null;
 
 function veille(date: Jour): Jour {
   const d = versBase(date);

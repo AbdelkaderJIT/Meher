@@ -48,6 +48,8 @@ interface Props {
   metiers: Choix[];
   machines: Choix[];
   ouvriers: Choix[];
+  /** A delivered or archived project: nothing can be changed. */
+  lectureSeule: boolean;
 }
 
 const petit = "rounded-md border border-slate-400 bg-white px-2 py-1 text-sm hover:bg-slate-100 disabled:opacity-40";
@@ -117,12 +119,13 @@ function Affectation({ o, ouvriers, machines }: { o: LigneOperation; ouvriers: C
   );
 }
 
-export function Tableau({ projetId, operations, metiers, machines, ouvriers }: Props) {
+export function Tableau({ projetId, operations, metiers, machines, ouvriers, lectureSeule }: Props) {
   const [modifiee, setModifiee] = useState<number | null>(null);
   const [ouverte, setOuverte] = useState<number | null>(null);
   const prochain = Math.max(0, ...operations.map((o) => o.numero)) + 10;
   const derniere = operations.at(-1);
   const dernierAjout = Math.max(0, ...operations.map((o) => o.id));
+  const colonnes = ["N°", "Opération", "Heures", "Ouvriers", "Machine", "Statut", "Début – fin", ...(lectureSeule ? [] : ["Actions"])];
 
   const suppression = (o: LigneOperation) => {
     const suivantes = operations.filter((x) => x.apres.includes(o.numero)).map((x) => x.numero);
@@ -178,7 +181,7 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-200">
               <tr>
-                {["N°", "Opération", "Heures", "Ouvriers", "Machine", "Statut", "Début – fin", "Actions"].map((t) => <th key={t} scope="col" className="px-1.5 py-2 font-semibold xl:px-2">{t}</th>)}
+                {colonnes.map((t) => <th key={t} scope="col" className="px-1.5 py-2 font-semibold xl:px-2">{t}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -188,12 +191,12 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
                   <Fragment key={o.id}>
                     {(avant?.ensemble !== o.ensemble || avant.piece !== o.piece) && (
                       <tr className="border-t border-slate-300 bg-slate-100">
-                        <th colSpan={8} scope="colgroup" className="px-1.5 py-1.5 font-semibold xl:px-2">{o.ensemble} — {o.piece}</th>
+                        <th colSpan={colonnes.length} scope="colgroup" className="px-1.5 py-1.5 font-semibold xl:px-2">{o.ensemble} — {o.piece}</th>
                       </tr>
                     )}
                     {modifiee === o.id ? (
                       <tr className="border-t border-slate-200 bg-amber-50">
-                        <td colSpan={8} className="p-3">
+                        <td colSpan={colonnes.length} className="p-3">
                           <Formulaire titre={`Modifier l’opération ${o.numero}`} action={enregistrerOperation.bind(null, projetId, o.id)} annuler={() => setModifiee(null)} apresSucces={() => setModifiee(null)}>
                             {champsOperation(o)}
                           </Formulaire>
@@ -202,7 +205,7 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
                     ) : (
                       <tr data-numero={o.numero} data-operation={o.id} className="border-t border-slate-200">
                         <td className={`${caseCellule} whitespace-nowrap tabular-nums`}>
-                          <PoigneeGlisser id={o.id} numero={o.numero} placer={placerOperation} />
+                          {!lectureSeule && <PoigneeGlisser id={o.id} numero={o.numero} placer={placerOperation} />}
                           {o.numero}
                         </td>
                         <td className={caseCellule}>
@@ -215,7 +218,14 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
                           </span>
                         </td>
                         <td className={`${caseCellule} tabular-nums`}>{formatNombre(o.heuresPrevues)}</td>
-                        <Affectation o={o} ouvriers={ouvriers} machines={machines} />
+                        {lectureSeule ? (
+                          <>
+                            <td className={caseCellule}>{o.ouvriers.map((id) => ouvriers.find((w) => w.id === id)?.nom).join(", ") || "—"}</td>
+                            <td className={caseCellule}>{machines.find((m) => m.id === o.machineId)?.nom ?? "—"}</td>
+                          </>
+                        ) : (
+                          <Affectation o={o} ouvriers={ouvriers} machines={machines} />
+                        )}
                         <td className={`${caseCellule} whitespace-nowrap`}>
                           {o.statut === "BLOQUEE" && "⛔ "}
                           {STATUTS_OPERATION[o.statut]}
@@ -224,24 +234,26 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
                           {o.debut}
                           <span className="block">{o.fin}</span>
                         </td>
-                        <td className="px-1.5 py-1 align-top xl:px-2">
-                          <div className="grid w-40 grid-cols-2 gap-1">
-                            <BoutonAction className={petit} libelle={`Monter l’opération ${o.numero}`} disabled={i === 0} action={deplacerOperation.bind(null, o.id, "haut")}>↑</BoutonAction>
-                            <BoutonAction className={petit} libelle={`Descendre l’opération ${o.numero}`} disabled={i === operations.length - 1} action={deplacerOperation.bind(null, o.id, "bas")}>↓</BoutonAction>
-                            <button type="button" className={petit} aria-label={`Modifier l’opération ${o.numero}`} onClick={() => setModifiee(o.id)}>Modifier</button>
-                            <BoutonAction className={petit} libelle={`Supprimer l’opération ${o.numero}`} confirmation={suppression(o)} action={supprimerOperation.bind(null, o.id)}>Supprimer</BoutonAction>
-                            {o.statut !== "TERMINEE" && (
-                              <BoutonAction className={`${petit} col-span-2`} libelle={`${o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"} l’opération ${o.numero}`} action={bloquerOperation.bind(null, o.id, o.statut !== "BLOQUEE")}>
-                                {o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"}
-                              </BoutonAction>
-                            )}
-                          </div>
-                        </td>
+                        {!lectureSeule && (
+                          <td className="px-1.5 py-1 align-top xl:px-2">
+                            <div className="grid w-40 grid-cols-2 gap-1">
+                              <BoutonAction className={petit} libelle={`Monter l’opération ${o.numero}`} disabled={i === 0} action={deplacerOperation.bind(null, o.id, "haut")}>↑</BoutonAction>
+                              <BoutonAction className={petit} libelle={`Descendre l’opération ${o.numero}`} disabled={i === operations.length - 1} action={deplacerOperation.bind(null, o.id, "bas")}>↓</BoutonAction>
+                              <button type="button" className={petit} aria-label={`Modifier l’opération ${o.numero}`} onClick={() => setModifiee(o.id)}>Modifier</button>
+                              <BoutonAction className={petit} libelle={`Supprimer l’opération ${o.numero}`} confirmation={suppression(o)} action={supprimerOperation.bind(null, o.id)}>Supprimer</BoutonAction>
+                              {o.statut !== "TERMINEE" && (
+                                <BoutonAction className={`${petit} col-span-2`} libelle={`${o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"} l’opération ${o.numero}`} action={bloquerOperation.bind(null, o.id, o.statut !== "BLOQUEE")}>
+                                  {o.statut === "BLOQUEE" ? "Débloquer" : "Bloquer"}
+                                </BoutonAction>
+                              )}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     )}
                     {ouverte === o.id && (
                       <tr className="bg-sky-50">
-                        <td colSpan={8} className="px-3 py-2">
+                        <td colSpan={colonnes.length} className="px-3 py-2">
                           <p className="font-medium">Pourquoi à ce moment : {o.raisons.length ? o.raisons.join(" · ") : "—"}</p>
                           <p className="text-slate-700">
                             Marge : {o.marge} · Heures réelles : {o.reelles} h · Temps perdu : {o.perdues} h
@@ -260,12 +272,14 @@ export function Tableau({ projetId, operations, metiers, machines, ouvriers }: P
         </div>
       )}
 
-      <div className={`${carte} mt-3`}>
-        <p className="mb-2 font-medium">Ajouter une opération</p>
-        <Formulaire key={dernierAjout} titre="Ajouter une opération" envoyer="Ajouter" action={enregistrerOperation.bind(null, projetId, null)}>
-          {champsOperation({ numero: prochain, ensemble: derniere?.ensemble, piece: derniere?.piece, metierId: derniere?.metierId })}
-        </Formulaire>
-      </div>
+      {!lectureSeule && (
+        <div className={`${carte} mt-3`}>
+          <p className="mb-2 font-medium">Ajouter une opération</p>
+          <Formulaire key={dernierAjout} titre="Ajouter une opération" envoyer="Ajouter" action={enregistrerOperation.bind(null, projetId, null)}>
+            {champsOperation({ numero: prochain, ensemble: derniere?.ensemble, piece: derniere?.piece, metierId: derniere?.metierId })}
+          </Formulaire>
+        </div>
+      )}
     </>
   );
 }
