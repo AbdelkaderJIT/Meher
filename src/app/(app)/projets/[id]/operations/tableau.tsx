@@ -55,7 +55,7 @@ interface Props {
   lectureSeule: boolean;
 }
 
-const petit = "min-h-9 rounded-md border border-bord bg-white px-2 text-xs font-semibold hover:bg-slate-100 disabled:opacity-40";
+const petit = "min-h-9 rounded-md border border-bord bg-white px-1 text-xs font-semibold hover:bg-slate-100 disabled:opacity-40";
 const caseCellule = "border-b border-trait-leger px-1 py-2 align-top xl:px-3";
 const TEINTES = { A_FAIRE: "gris", EN_COURS: "bleu", TERMINEE: "vert", BLOQUEE: "rouge" } as const;
 

@@ -76,6 +76,13 @@ Phases: 1 base, login, layout · 2 planning engine and tests, no screens · 3 Pa
 - Screen: `parametres/sauvegarde`. Upload limit 8 MB (`next.config.ts`, under the 10 MB of the proxy).
 - `render.yaml` (free plan, Frankfurt) applies migrations in the build command. Guides: `docs/deployment.md`, `docs/guide-utilisateur.md`. Online account: `npm run compte:creer:enligne` with a temporary `.env.enligne`.
 
+## Design (decided 29/12/2026)
+- The user's mockup: a Design canvas, "https://claude.ai/artifact/MoKDfy4tqPxL1oiqDerUWR". Theme tokens in `src/app/globals.css`, shared classes in `src/components/styles.ts` (one class per property: adding a second one to a finished string does not override it).
+- Menu: Accueil, Projets, Charge, Suivi du jour, Paramètres. Dates read as "26 février" with the full date for screen readers (`components/date-lisible.tsx`).
+- Gantt and Opérations group by ensemble (Opérations: **consecutive** rows only, the order is never changed). Suivi shows one block per worker; closed lines are still submitted.
+- Kept although the mockup does not show them: filters, exports, settings sub-menu, "Métier" and "Total" in the load table, every action button.
+- Usable from 820px: the page never scrolls sideways; wide grids scroll inside their own box.
+
 ## Data rules
 - Creating a project from a model copies everything; later changes to the model do not touch projects, and the reverse.
 - Real hours and temps perdu are always sums of `Saisie` lines, never typed twice. `ouvrierId` is empty for operations without a worker.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnTete, EtatVide } from "@/components/page";
-import { bouton, champ, etiquette, onglet } from "@/components/styles";
+import { bouton, champ, etiquette, onglet, boutonGrand, boutonChoix } from "@/components/styles";
 import { lundi, premiereSemaine, quiFaitQuoi, tableauCharge } from "@/lib/charge";
 import { aujourdhui, estJourSaisi, formatJour, formatJourCourt, formatJourLong } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -54,7 +54,7 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
         surtitre={projet ? `Projet ${projet.numero}` : "Tous les projets"}
         titre={vue === "qui" ? "Qui fait quoi" : "Tableau de charge"}
         // All projects, from the week and for the period shown. A plain link: <Link> could fetch the file in advance.
-        actions={<a href={`/charge/export?${new URLSearchParams({ depuis, periode, date })}`} className={`${bouton} min-h-15 text-lg`}>Exporter en Excel</a>}
+        actions={<a href={`/charge/export?${new URLSearchParams({ depuis, periode, date })}`} className={boutonGrand}>Exporter en Excel</a>}
       />
       <nav aria-label="Vues de la charge" className="mb-6 flex flex-wrap gap-2">
         {([["charge", "Charge par semaine"], ["qui", "Qui fait quoi"]] as const).map(([v, nom]) => (
@@ -107,7 +107,7 @@ export default async function PageCharge({ searchParams }: { searchParams: Reche
               <Link href={adresse({ periode, date: jours.avant })} className={bouton}>← Précédent</Link>
               <nav aria-label="Période" className="flex gap-2">
                 {Object.entries(PERIODES).map(([v, nom]) => (
-                  <Link key={v} href={adresse({ periode: v, date })} aria-current={periode === v ? "true" : undefined} className={periode === v ? `${bouton} bg-encre text-white hover:bg-encre hover:text-white` : bouton}>
+                  <Link key={v} href={adresse({ periode: v, date })} aria-current={periode === v ? "true" : undefined} className={boutonChoix(periode === v)}>
                     {nom}
                   </Link>
                 ))}

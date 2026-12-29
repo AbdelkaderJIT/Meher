@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DateLisible } from "@/components/date-lisible";
 import { EnTete, EtatVide } from "@/components/page";
 import { Pastille } from "@/components/pastille";
-import { bouton, boutonPrincipal, cadre, colonne, titreSection } from "@/components/styles";
+import { boutonPrincipal, cadre, colonne, titreSection, boutonGrand } from "@/components/styles";
 import { quiFaitQuoi, resumeDuJour } from "@/lib/charge";
 import { aujourdhui, formatJourCourt, formatJourLong } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -78,7 +78,7 @@ export default async function PageAccueil() {
   await exigerUtilisateur();
   const jour = aujourdhui();
   const { activite, projets, alertes, joursAValider } = await lireAtelier(db(), jour);
-  const nouveau = <Link href="/projets?nouveau=1" className={`${bouton} min-h-15 text-lg`}>+ Nouveau projet</Link>;
+  const nouveau = <Link href="/projets?nouveau=1" className={boutonGrand}>+ Nouveau projet</Link>;
 
   if (!projets.length) {
     return (

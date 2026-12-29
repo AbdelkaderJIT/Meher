@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DateLisible } from "@/components/date-lisible";
-import { bouton } from "@/components/styles";
+import { boutonGrand } from "@/components/styles";
 import { SousNavigation } from "@/components/sous-navigation";
 import { PRIORITES, STATUTS_PROJET } from "@/lib/libelles";
 import { aujourdhui, formatJour } from "@/lib/dates";
@@ -39,7 +39,7 @@ export default async function LayoutProjet({ children, params }: { children: Rea
             <h1 className="text-4xl font-bold">Projet {projet.numero}</h1>
           </div>
           {/* A plain link: <Link> could fetch the file in advance. */}
-          <a href={`${base}/export`} className={`${bouton} min-h-15 text-lg`}>Exporter en Excel</a>
+          <a href={`${base}/export`} className={boutonGrand}>Exporter en Excel</a>
         </div>
       </header>
       <div className="mb-6 flex flex-wrap gap-x-16 gap-y-4 border-t-2 border-b border-t-encre border-b-trait py-5">

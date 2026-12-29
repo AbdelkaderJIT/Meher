@@ -8,8 +8,8 @@ export default async function LayoutApplication({ children }: { children: React.
   const simulee = dateSimulee();
   return (
     <div className="min-h-dvh">
-      <header className="sombre flex flex-wrap items-center justify-between gap-x-8 bg-encre px-4 text-white lg:px-10">
-        <p className="py-4 text-xl font-bold">Production chaudières</p>
+      <header className="sombre flex flex-wrap items-center justify-between gap-x-3 bg-encre px-3 text-white xl:gap-x-8 xl:px-10">
+        <p className="mr-auto py-4 text-base font-bold lg:text-xl">Production chaudières</p>
         <Navigation />
         <form action={seDeconnecter} className="flex items-center gap-3 py-2 text-sm">
           <span className="hidden max-w-60 truncate text-slate-300 2xl:inline" title={utilisateur.email}>{utilisateur.email}</span>

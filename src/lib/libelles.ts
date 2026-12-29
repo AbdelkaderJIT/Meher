@@ -14,3 +14,7 @@ export function texteRetard(jours: number | null): string {
 export function texteTerminees(terminees: number, total: number): string {
   return `${terminees} sur ${total}${terminees ? ` terminée${terminees > 1 ? "s" : ""}` : ""}`;
 }
+
+export function texteBloquees(n: number): string {
+  return n ? `${n} opération${n > 1 ? "s" : ""} bloquée${n > 1 ? "s" : ""}` : "";
+}

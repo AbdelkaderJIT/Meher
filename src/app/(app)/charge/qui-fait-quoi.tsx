@@ -51,7 +51,7 @@ export function QuiFaitQuoi({ tableau, periode, projets, aujourdhui }: Props) {
               {tableau.jours.map((j) => {
                 const nom = formatJourLong(j.date).split(" ")[0]!;
                 return (
-                  <th key={j.date} scope="col" className={`${colonne} border-l border-l-trait-leger text-encre ${court ? "min-w-32" : "min-w-48"} ${j.date === aujourdhui ? "bg-jour" : ""}`}>
+                  <th key={j.date} scope="col" className={`${colonne} border-l border-l-trait-leger text-encre ${court ? "min-w-28 xl:min-w-32" : "min-w-32 xl:min-w-48"} ${j.date === aujourdhui ? "bg-jour" : ""}`}>
                     <span aria-hidden="true" title={formatJourLong(j.date)} className="text-base font-bold first-letter:uppercase">
                       {nom.charAt(0).toUpperCase() + nom.slice(1)} {Number(j.date.slice(8))}
                     </span>

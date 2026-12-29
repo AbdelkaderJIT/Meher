@@ -19,12 +19,15 @@ function semaine(jours: number[]) {
   return noms.charAt(0).toUpperCase() + noms.slice(1);
 }
 
-function Section({ titre, lien, bouton: texte, children }: { titre: string; lien: string; bouton: string; children: React.ReactNode }) {
+function Section({ titre, lien, bouton: texte, avant, children }: { titre: string; lien: string; bouton: string; avant?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section aria-label={titre} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className={titreSection}>{titre}</h2>
-        <Link href={lien} className={bouton}>{texte}</Link>
+        <div className="flex flex-wrap gap-2">
+          {avant}
+          <Link href={lien} className={bouton}>{texte}</Link>
+        </div>
       </div>
       {children}
     </section>
@@ -60,8 +63,7 @@ export default async function PageVueDEnsemble() {
   return (
     <div className="flex flex-wrap items-start gap-x-14 gap-y-10">
       <div className="min-w-0 flex-[999_1_36rem]">
-        <Section titre="Ouvriers" lien="/parametres/ouvriers" bouton="+ Ouvrier">
-          <Link href="/parametres/absences" className={bouton}>+ Absence prévue</Link>
+        <Section titre="Ouvriers" lien="/parametres/ouvriers" bouton="+ Ouvrier" avant={<Link href="/parametres/absences" className={bouton}>+ Absence prévue</Link>}>
           <div className={cadre}>
             <table aria-label="Ouvriers" className="w-full border-separate border-spacing-0 text-left [&_tbody_tr:last-child>*]:border-b-0">
               <thead>

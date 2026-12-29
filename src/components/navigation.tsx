@@ -21,7 +21,7 @@ export function Navigation() {
             key={href}
             href={href}
             aria-current={actif ? "page" : undefined}
-            className={`whitespace-nowrap border-b-[5px] px-3 pt-5 pb-3.5 text-lg lg:px-5 ${
+            className={`whitespace-nowrap border-b-[5px] px-2 pt-5 pb-3.5 text-sm lg:px-3 lg:text-lg xl:px-5 ${
               actif ? "border-orange font-bold text-white hover:text-white" : "border-transparent font-semibold text-slate-300 hover:text-white"
             }`}
           >

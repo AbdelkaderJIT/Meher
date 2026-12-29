@@ -2,6 +2,7 @@
 import { Fragment, useState } from "react";
 import { bouton } from "@/components/styles";
 import { regrouper, resumerCases, type Case } from "@/lib/gantt";
+import { texteBloquees } from "@/lib/libelles";
 
 export interface LigneDiagramme {
   id: number;
@@ -138,6 +139,8 @@ export function Diagramme({ jours, aujourdhui, lignes }: Props) {
                         <span>
                           <span className="block text-base font-bold">{g.nom}</span>
                           <span className="block text-xs font-medium text-doux">{finDe(g.membres)}</span>
+                          {/* Blocked work has no bar: a closed group must still say it. */}
+                          {g.membres.some((o) => o.bloquee) && <span className="block text-xs font-bold text-rouge">■ {texteBloquees(g.membres.filter((o) => o.bloquee).length)}</span>}
                         </span>
                       </button>
                     </th>
